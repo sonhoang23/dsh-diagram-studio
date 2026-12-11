@@ -1,4 +1,12 @@
-# Local engine — experimental user provisioning
+# Engine setup
+
+## Integrated manager (desktop DSH Web, recommended)
+
+From v0.2.0 the plugin manages the local engine within the DSH Node process. Open Diagram Studio via a local browser, select Automatic local engine and Start editor. At first use read the upstream evaluation terms and explicitly approve the download. The manager downloads pinned v32.8.3, checks SHA-256, extracts only bounded safe archive entries, and stores the cache at ~/.dsh/diagram-studio/engine/32.8.3. No upstream assets are shipped. It selects a free loopback port and uses a different loopback hostname from the parent DSH page. No Python or manually started terminal needed. It is lazy, reuses cache and server, and disposes on plugin unload/DSH shutdown. Upstream terms, production licensing and real-host acceptance remain gates. The cache marker records the initial archive verification, not continuous integrity monitoring.
+
+The control route delegates admission to DSH Connection service, accepts only local same-host browser requests, and handles only status and prepare. No arbitrary file paths/URLs. Remote browsers (including phone) cannot use the host's loopback server. Use external private LAN HTTPS below. Reverse proxy/desktop custom-scheme support not verified. Do not use sensitive data until approved. If managed cache is corrupt or incomplete, the manager refuses replacement; stop DSH, back up the existing cache and remove/rename the affected version directory explicitly before retrying. No automatic destructive repair.
+
+## Manual external engine — optional
 
 Upstream release v32.8.3, draw.war, GitHub release asset SHA-256 recorded in engine/manifest.json. No upstream assets are shipped. Review https://github.com/jgraph/drawio/blob/v32.8.3/README.md and LICENSE and any applicable production/asset terms before provisioning. The plugin is independent; this is a non-production test path, not a redistribution or production license grant.
 

@@ -22,3 +22,5 @@ Baseline 4648f271c998e9071dec7027fe4bfd7f1d4749d5. Prior CI 48749500165 and real
 DS-212: isolated static engine server allocated by OS (port 0), alternate loopback hostname, strict Host and frame-ancestors, authenticated exact DSH POST route and plugin lifecycle teardown. No arbitrary external URL, paths or workspace access in control route. Local DSH Web only; external LAN remains explicit. Real DSH runtime acceptance pending; DS-213 UI next.
 
 DS-213: default managed desktop mode in native tab, native preview and Better Sidebar, first-use status and explicit upstream download consent, automatic prepare at editor start, retry/status and external mode. Standalone remains compatible with mock/external tests. v0.2.0 source candidate; manager regression and docs next. Real DSH not executed.
+
+DS-211/212/213 regression: seven manager/provision/route/client tests added, using synthetic ZIP, actual loopback server, lifecycle disposal and mock DSH admission. Docs updated for managed cache, desktop scope, fallback and manual recovery. New CI pending. Real DSH still requires user host; prior engine evaluation was external static server, not integrated manager.
