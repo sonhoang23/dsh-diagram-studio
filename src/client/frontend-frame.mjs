@@ -13,7 +13,7 @@ export function frameHTML({script,css,origin,nonce}){
   const bootstrap=`"use strict";
 const targetOrigin=${JSON.stringify(origin)},token=${JSON.stringify(nonce)};
 const channel=new MessageChannel(); const port=channel.port1;
-let ui=null,baseline=null,readOnly=false,last=null,booted=false;
+let ui=null,baseline=null,readOnly=false,last=null,booted=false;\nlet lastWidth=0,lastHeight=0;\nfunction reflow(){\n  if(!ui)return;\n  const w=window.innerWidth,h=window.innerHeight;\n  if(w<1||h<1)return;\n  const graph=ui.editor.graph;\n  // The embedded upstream editor calculates its panes at startup. Keep\n  // them synchronized with the actual iframe viewport (not the DSH tab).\n  if(w!==lastWidth||h!==lastHeight){lastWidth=w;lastHeight=h;\n    if(typeof ui.refresh==='function')ui.refresh();\n    if(typeof ui.editor?.graph?.sizeDidChange==='function')graph.sizeDidChange();\n  }\n}\nwindow.addEventListener('resize',()=>requestAnimationFrame(reflow));
 function tell(event,extra={}){port.postMessage({event,...extra})}
 function fail(error){tell('error',{message:String(error?.message||error).slice(0,240)})}
 window.addEventListener('error',e=>{fail(e.error||e.message)},false);
@@ -37,7 +37,7 @@ window.mxIntegrateCallback=function(){
         try{const xml=ui.getFileData(true);if(xml!==last){last=xml;tell('autosave',{xml})}}catch(e){fail(e)}
       },350);
     });
-    booted=true;tell('init')
+    booted=true;requestAnimationFrame(reflow);tell('init')
   }catch(e){fail(e)}
 };
 port.onmessage=function(ev){
@@ -47,7 +47,7 @@ port.onmessage=function(ev){
     if(m.action==='load'){
       if(typeof m.xml!=='string'||m.xml.length>2097152)throw Error('Invalid editor load')
       readOnly=!!m.readOnly; baseline=m.xml;
-      ui.setFileData(m.xml);last=m.xml;
+      ui.setFileData(m.xml);last=m.xml;\n      requestAnimationFrame(()=>{reflow(); if(window.innerWidth<700){\n        // Mobile: upstream side panels use fixed desktop widths and steal\n        // most of the editable viewport; collapse only when supported.\n        if(ui.format?.isVisible?.())ui.format.setVisible(false);\n        if(ui.sidebar?.hide)ui.sidebar.hide();\n        reflow();\n      }});
       if(readOnly)ui.editor.graph.setEnabled(false);
       tell('load')
     }else if(m.action==='insert'){
@@ -60,7 +60,7 @@ port.onmessage=function(ev){
     }else if(m.action==='snapshot'){
       tell(m.intent==='save'?'save':'snapshot',{xml:ui.getFileData(true),intent:m.intent||''})
     }else if(m.action==='fit'){
-      ui.editor.graph.fit()
+      reflow();ui.editor.graph.fit()
     }
   }catch(e){fail(e)}
 };
@@ -70,7 +70,7 @@ window.parent.postMessage({kind:${JSON.stringify(FRAME_KIND)},nonce:token},targe
   const csp="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' data:; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; frame-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none';"
   return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
     '<meta http-equiv="Content-Security-Policy" content="'+csp+'">'+
-    '<style>html,body{height:100%;margin:0;overflow:hidden}body{background:#fff}</style><style>'+
+    '<style>html,body{width:100%;height:100%;margin:0;overflow:hidden}body{background:#fff}'+\n    '.geDiagramContainer{max-width:none!important}</style><style>'+
     escapeStyle(css)+'</style></head><body class="geEditor"><script>'+
     escapeScript(bootstrap)+'</script><script>'+escapeScript(script)+
     '</script></body></html>'
