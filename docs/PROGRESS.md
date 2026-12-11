@@ -18,3 +18,5 @@ CI 48748827512 (Ubuntu 24.04 fix) and 48748972831 (Windows retry follow-up) comp
 
 # Session 003 — Integrated Engine Manager
 Baseline 4648f271c998e9071dec7027fe4bfd7f1d4749d5. Prior CI 48749500165 and real pinned-engine evaluation 48749500160 completed successfully. DS-211: Node provisioning source with pinned upstream download, digest verification, bounded archive extraction and atomic cache promotion. No UI activation or new host routes in this commit; tests and lifecycle integration next. License and real DSH gates remain open.
+
+DS-212: isolated static engine server allocated by OS (port 0), alternate loopback hostname, strict Host and frame-ancestors, authenticated exact DSH POST route and plugin lifecycle teardown. No arbitrary external URL, paths or workspace access in control route. Local DSH Web only; external LAN remains explicit. Real DSH runtime acceptance pending; DS-213 UI next.
