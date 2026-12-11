@@ -1,0 +1,11 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {BLANK,MAX_XML,editorURL,isCandidateXML,decodeEvent,loadMessage,diagramName} from '../src/core/protocol.mjs'
+const src={},origin='https://embed.diagrams.net'
+const message=(value,source=src,from=origin)=>({source,origin:from,data:JSON.stringify(value)})
+test('hosted URL fixed and protocol enabled',()=>{const u=editorURL('sample','https://evil.test','http://localhost:5000');assert.equal(u.origin,origin);assert.equal(u.searchParams.get('proto'),'json')})
+test('local isolated origin only',()=>{assert.equal(editorURL('local','http://127.0.0.1:8080/','http://localhost:5000').origin,'http://127.0.0.1:8080');for(const u of ['https://evil.test','http://localhost:5000/','http://user@localhost:8080/','http://localhost:8080/?x=y','javascript:alert(1)','http://localhost.evil.test/'])assert.throws(()=>editorURL('local',u,'http://localhost:5000'))})
+test('reject forged source and origin',()=>{assert.equal(decodeEvent(message({event:'init'},{},origin),src,origin),null);assert.equal(decodeEvent(message({event:'init'},src,'https://evil.test'),src,origin),null);assert.deepEqual(decodeEvent(message({event:'init'}),src,origin),{event:'init'})})
+test('bounded XML envelope',()=>{assert.ok(isCandidateXML(BLANK));assert.ok(isCandidateXML('<?xml version="1.0"?><mxGraphModel></mxGraphModel>'));assert.ok(!isCandidateXML('<html/>'));assert.ok(!isCandidateXML('<!DOCTYPE mxfile><mxfile/>'));assert.ok(!isCandidateXML('<mxfile>'+ 'a'.repeat(MAX_XML)));assert.ok(!isCandidateXML('<mxfile>'+ 'ạ'.repeat(MAX_XML/2)))})
+test('save/autosave accepted; invalid data ignored',()=>{for(const event of ['save','autosave'])assert.deepEqual(decodeEvent(message({event,xml:BLANK}),src,origin),{event,xml:BLANK});assert.equal(decodeEvent(message({event:'save',xml:'<script/>'}),src,origin),null);assert.equal(decodeEvent({...message({}),data:'{'},src,origin),null);assert.equal(decodeEvent(message({event:'exec'}),src,origin),null)})
+test('load message and filename',()=>{assert.deepEqual(JSON.parse(loadMessage(BLANK,'test.drawio')),{action:'load',xml:BLANK,title:'test.drawio',autosave:1,noExitBtn:1,saveAndExit:0});assert.equal(diagramName('a/b.drawio'),'b.drawio');assert.equal(diagramName('test'),'test.drawio');assert.throws(()=>loadMessage('bad','test'))})
