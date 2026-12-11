@@ -32,11 +32,19 @@ try{
     }
     assert.equal(await page.locator('iframe[sandbox="allow-scripts allow-downloads"]').count(),1)
     assert.deepEqual(requests,[],'frontend frame initiated a network request')
-    const [file]=await Promise.all([
-      page.waitForEvent('download',{timeout:15000}),
-      page.getByRole('button',{name:'Save',exact:true}).click()
-    ])
-    assert.match(file.suggestedFilename(),/\.drawio$/)
+    const saved=async()=>{
+      const [download]=await Promise.all([
+        page.waitForEvent('download',{timeout:15000}),
+        page.getByRole('button',{name:'Save',exact:true}).click()
+      ])
+      assert.match(download.suggestedFilename(),/\.drawio$/)
+      return readFile(await download.path(),'utf8')
+    }
+    const before=await saved()
+    await page.getByRole('button',{name:'Add box'}).click()
+    const after=await saved()
+    assert.notEqual(after,before,'inserted upstream mxGraph cell must change XML')
+    assert.match(after,/<mxfile/)
     await context.close()
     console.log('Frontend-only real upstream smoke OK',viewport)
   }
