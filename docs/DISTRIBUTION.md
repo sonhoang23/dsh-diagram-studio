@@ -1,0 +1,5 @@
+# Distribution and rollback
+
+No stable release. No upstream engine bundled or auto-downloaded at plugin install. The package is private, version 0.1.0 candidate, project licensing not yet selected; no upstream marks/logo. Only install from trusted source. CI dry pack verifies packaging, not a signed release. Before publication: lock dependencies, audit exact engine release and all asset terms, select own project license, clean-profile install, confirm network isolation and actual DSH/mobile gates, record checksums and publish experimental tarball only after approval.
+
+To update existing clone: git status -sb; git pull --ff-only origin main; npm install; npm run check; dsh plugin --profile web add .; dsh plugin --profile web install; restart DSH. Never overwrite workspace files during upgrade. For rollback use known prior commit in separate clone, rebuild and install per host docs; back up DSH profile and drafts; stop local engine if not used. No automatic engine rollback. Actual upgrade/rollback not tested.

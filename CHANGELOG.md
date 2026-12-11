@@ -1,0 +1,12 @@
+# Changelog
+
+## 0.1.0 — experimental source candidate, 2026-12-11
+- P02 user-provisioned pinned local engine and loopback serving.
+- P03 optional workspace file lifecycle, revisions and exclusive copy.
+- P04 local native preview and PNG request.
+- P05 focus, fit, adaptive shell and preferences.
+- P06 templates and independent Mermaid/XML proposals.
+- P07 expanded CI and mock browser smoke; real editor/host/offline/license acceptance pending.
+
+## 0.0.1
+- Native tab, hosted synthetic PoC, protocol checks and initial CI.
