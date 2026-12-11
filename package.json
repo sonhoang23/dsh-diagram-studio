@@ -3,7 +3,7 @@
   "version": "0.4.0-beta.0",
   "private": true,
   "type": "module",
-  "description": "Independent visual diagram integration for DSH",
+  "description": "Frontend-only draw.io diagram editor for DSH",
   "engines": {
     "node": ">=24.9.0",
     "dsh": ">=0.2.2-0 <0.3.0"
@@ -21,9 +21,8 @@
     "src/assets/icon.svg",
     "README.md",
     "docs",
-    "engine",
-    "scripts/local-engine.py",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "THIRD_PARTY_LICENSES"
   ],
   "dsh": {
     "manifestVersion": 1,
@@ -40,7 +39,6 @@
     "check": "npm test && npm run build",
     "prepack": "npm run build",
     "test:browser": "node scripts/browser-smoke.mjs",
-    "editor:install": "node scripts/install-editor.mjs",
     "test:frontend": "node scripts/frontend-browser-smoke.mjs"
   },
   "peerDependencies": {
