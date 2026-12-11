@@ -6,3 +6,5 @@ coverage/
 .engine/
 __pycache__/
 artifacts/
+
+src/client/generated/
