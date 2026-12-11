@@ -1,11 +1,13 @@
 const CAP=/^\/diagram-studio\/engine-assets\/[a-f0-9]{64}\/$/
 const NONCE=/^[a-f0-9]{64}$/
 export function supportsTunnel(origin){try{const u=new URL(origin);return u.protocol==='https:'||(u.protocol==='http:'&&['localhost','127.0.0.1','[::1]'].includes(u.hostname))}catch{return false}}
-export async function tunnelRequest(action,accept=false,{origin=location.origin,request=fetch,signal}={}){
+export function controlURL(base){const u=new URL(base);u.search='';u.hash='';if(!u.pathname.endsWith('/'))u.pathname+='/';return new URL('diagram-studio/tunnel',u)}
+export async function tunnelRequest(action,accept=false,{origin=location.origin,base=typeof document==='undefined'?origin+'/':document.baseURI,request=fetch,signal}={}){
   if(!supportsTunnel(origin))throw Error('Tunnel trial requires HTTPS or local DSH Web.')
-  const response=await request(new URL('/diagram-studio/tunnel',origin),{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({action,accept:accept===true}),signal:signal?AbortSignal.any([signal,AbortSignal.timeout(15000)]):AbortSignal.timeout(15000)})
+  const target=controlURL(base);if(target.origin!==origin)throw Error('Invalid DSH page base.')
+  const response=await request(target,{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({action,accept:accept===true}),signal:signal?AbortSignal.any([signal,AbortSignal.timeout(15000)]):AbortSignal.timeout(15000)})
   const payload=await response.json().catch(()=>null)
-  if(!response.ok||payload?.ok!==true||!payload.value)throw Error(payload?.error||('Editor route HTTP '+response.status+' ('+(response.headers.get('content-type')||'unknown response')+'). Check DSH host route registration and authentication.'))
+  if(!response.ok||payload?.ok!==true||!payload.value)throw Error(payload?.error||('Editor route HTTP '+response.status+' ('+(response.headers.get('content-type')||'unknown response')+'). Host marker: '+(response.headers.get('x-dds-host')||'missing')+'. Route: '+target.pathname+'. Check DSH server startup log.'))
   return payload.value
 }
 export function tunnelURL(value,origin){

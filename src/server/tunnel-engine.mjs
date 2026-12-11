@@ -9,7 +9,7 @@ export const ASSETS='/diagram-studio/engine-assets'
 const TOKEN=/^[a-f0-9]{64}$/
 const TTL=8*60*60*1000, MAX_SESSIONS=64
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.xml':'application/xml','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.gif':'image/gif','.webp':'image/webp','.ico':'image/x-icon','.woff':'font/woff','.woff2':'font/woff2','.ttf':'font/ttf','.wasm':'application/wasm','.txt':'text/plain; charset=utf-8','.pdf':'application/pdf','.cur':'image/x-icon'}
-function response(res,status,value){res.writeHead(status,{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});res.end(JSON.stringify(value))}
+function response(res,status,value){res.writeHead(status,{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','x-dds-host':'0.3.1'});res.end(JSON.stringify(value))}
 export function parentOrigin(req){
   const origin=req.headers.origin
   if(typeof origin!=='string')throw Error('Browser Origin required.')
@@ -42,6 +42,7 @@ export class TunnelEngine {
   control(){return {kind:'exact',path:CONTROL,handler:async(req,res)=>{
     try{
       if(this.closed||typeof this.connection?.requestRejection!=='function'||this.connection.requestRejection(req)!==undefined)return response(res,403,{ok:false,error:'Forbidden'})
+      if(req.method==='GET')return response(res,200,{ok:true,value:{host:'dsh-diagram-studio',version:'0.3.1'}})
       if(req.method!=='POST'||req.headers['content-type']?.split(';')[0]!=='application/json')return response(res,405,{ok:false,error:'POST JSON required'})
       const origin=parentOrigin(req)
       let body='';for await(const chunk of req){body+=String(chunk);if(body.length>1024)return response(res,413,{ok:false,error:'Request too large'})}

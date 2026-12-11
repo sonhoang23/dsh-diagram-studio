@@ -36,3 +36,5 @@ DS-223: five unit tests for origin/capability/sandbox/bridge/admission; real pin
 
 # P02.3 candidate
 DS-231: verified Better Sidebar host route registration contract. DS-232/234: explicit installation command reuses verified static cache; single open request, opaque bridge integrated with existing revision-guarded workspace editor. No new listener. Evaluation acknowledgement remains mandatory; no automatic workspace transfer. DS-233/235/236 pending real host and regression acceptance. Existing modes retained. HTTP diagnostics and timeout added. No upstream assets redistributed. v0.3.0 candidate, not stable.
+
+P02.3 host 405 follow-up: v0.3.1 embeds manifest and bundles ZIP dependencies in server artifact to remove runtime package resolution and relative manifest failure modes. Add host mount log, authenticated GET diagnostic, response marker and page-base-aware control URL. Root cause not confirmed on live host; no authentication relaxation. Prefix asset delivery remains unverified. CI pending.
