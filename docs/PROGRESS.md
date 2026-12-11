@@ -15,3 +15,6 @@ DS-302 follow-up: bounded Windows EPERM/EBUSY temp-file rename retries only for 
 DS-501 follow-up: private LAN HTTPS IPv4 support (explicit RFC1918 bind, TLS cert/key, exact DSH frame parent; default loopback unchanged). URL and preferences allowlist tests added. Actual mobile/TLS and network gates pending. New CI pending.
 
 CI 48748827512 (Ubuntu 24.04 fix) and 48748972831 (Windows retry follow-up) completed successfully including desktop/narrow Chromium mock editor smoke; latter includes 19 unit tests. Latest LAN follow-up 7a1d93322969eee7273ef53783a7ad7059630347 has CI in progress at observation. Separate pinned real-engine evaluation workflow and script added for synthetic testing, no engine redistribution; result pending. Real DSH, mobile, license and OS-level offline gates remain open.
+
+# Session 003 — Integrated Engine Manager
+Baseline 4648f271c998e9071dec7027fe4bfd7f1d4749d5. Prior CI 48749500165 and real pinned-engine evaluation 48749500160 completed successfully. DS-211: Node provisioning source with pinned upstream download, digest verification, bounded archive extraction and atomic cache promotion. No UI activation or new host routes in this commit; tests and lifecycle integration next. License and real DSH gates remain open.

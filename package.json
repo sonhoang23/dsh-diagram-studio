@@ -60,5 +60,8 @@
     "type": "git",
     "url": "git+https://github.com/sonhoang23/dsh-diagram-studio.git"
   },
-  "license": "UNLICENSED"
+  "license": "UNLICENSED",
+  "dependencies": {
+    "yauzl": "3.2.0"
+  }
 }
