@@ -13,11 +13,11 @@ const publish=v=>{optional=v;listeners.forEach(fn=>fn())}
 function NativeStudio({sessionId,useTabInfo}){
   const {tab}=useTabInfo(),service=useSyncExternalStore(subscribe,get,get)
   const ws=useMemo(()=>service&&sessionId?workspace(service,{sessionId}):null,[service,sessionId])
-  return <Studio key={(sessionId??'')+':'+tab.id} ws={ws}/>
+  return <Studio key={(sessionId??'')+':'+tab.id} ws={ws} managedDefault/>
 }
 function WorkspaceStudio({service,scope,path}){
   const ws=useMemo(()=>workspace(service,scope),[service,scope.sessionId,scope.cwd])
-  return <Studio key={scope.sessionId+':'+(scope.cwd??'')+':'+path} ws={ws} initialPath={path}/>
+  return <Studio key={scope.sessionId+':'+(scope.cwd??'')+':'+path} ws={ws} initialPath={path} managedDefault/>
 }
 function registerSidebar(service){
   const disposers=[]

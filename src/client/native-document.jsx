@@ -9,7 +9,7 @@ function NativeDocument({resourceAddress,content}){
     const xml=new TextDecoder('utf-8',{fatal:true}).decode(content.data)
     if(!validXML(xml))throw Error('Invalid draw.io document.')
     const name=diagramName(decodeURIComponent(resourceAddress.split(/[?#]/)[0].split('/').pop()))
-    return <div style={{height:'100%',minHeight:0,minWidth:0}}><Studio key={resourceAddress} initialXML={xml} initialName={name} readOnly/></div>
+    return <div style={{height:'100%',minHeight:0,minWidth:0}}><Studio key={resourceAddress} initialXML={xml} initialName={name} managedDefault readOnly/></div>
   }catch(e){return <p role="alert">{e.message}</p>}
 }
 export function registerNativeDocument(ctx){

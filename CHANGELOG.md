@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0 — experimental source candidate
+- Integrated Node engine manager: explicit first-use consent, pinned cache, dynamic loopback port and DSH lifecycle disposal.
+- Managed desktop mode default; external local/LAN remains available. No Python required for managed mode.
+- Real DSH mount and release acceptance remain pending.
+
 ## 0.1.0 — experimental source candidate, 2026-12-11
 - P02 user-provisioned pinned local engine and loopback serving.
 - P03 optional workspace file lifecycle, revisions and exclusive copy.

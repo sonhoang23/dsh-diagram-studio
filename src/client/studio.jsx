@@ -3,6 +3,7 @@ import {BLANK,MAX_XML,editorURL,decodeEvent,loadMessage,validXML,diagramName} fr
 import {saveGuarded,validRevision} from '../core/workspace.mjs'
 import {readPrefs,writePrefs} from '../core/preferences.mjs'
 import {TEMPLATES,mermaidLoad} from '../core/templates.mjs'
+import {managedRequest,supportsManaged} from './managed-engine.mjs'
 import {Picker} from './picker.jsx'
 import css from './studio.css'
 function download(xml,name) {
@@ -11,13 +12,14 @@ function download(xml,name) {
   const a=document.createElement('a');a.href=url;a.download=diagramName(name);document.body.append(a);a.click();a.remove()
   setTimeout(()=>URL.revokeObjectURL(url),30000)
 }
-export function Studio({ws=null,initialPath=null,initialXML=null,initialName='diagram.drawio',readOnly=false}={}) {
-  const [prefs,setPrefs]=useState(()=>readPrefs(localStorage)),[mode,setMode]=useState('local'),[endpoint,setEndpoint]=useState(()=>readPrefs(localStorage).endpoint),[ack,setAck]=useState(false),[proposal,setProposal]=useState(''),[proposalKind,setProposalKind]=useState('xml'),[mermaid,setMermaid]=useState(''),[review,setReview]=useState(false),[preview,setPreview]=useState(null),[editingCopy,setEditingCopy]=useState(!readOnly)
+export function Studio({ws=null,initialPath=null,initialXML=null,initialName='diagram.drawio',readOnly=false,managedDefault=false}={}) {
+  const [prefs,setPrefs]=useState(()=>readPrefs(localStorage)),[mode,setMode]=useState('local'),[endpoint,setEndpoint]=useState(()=>readPrefs(localStorage).endpoint),[ack,setAck]=useState(false),[managed,setManaged]=useState(managedDefault&&supportsManaged(location.origin)),[engineStatus,setEngineStatus]=useState(null),[engineError,setEngineError]=useState(''),[terms,setTerms]=useState(false),[preparing,setPreparing]=useState(false),[proposal,setProposal]=useState(''),[proposalKind,setProposalKind]=useState('xml'),[mermaid,setMermaid]=useState(''),[review,setReview]=useState(false),[preview,setPreview]=useState(null),[editingCopy,setEditingCopy]=useState(!readOnly)
   const [active,setActive]=useState(null),[status,setStatus]=useState('Choose an editor mode.'),[name,setName]=useState(initialName),[focus,setFocus]=useState(false),[picker,setPicker]=useState(null),[busy,setBusy]=useState(false),[bound,setBound]=useState(null),[dirty,setDirty]=useState(false),[ready,setReady]=useState(false),[captured,setCaptured]=useState(false)
-  const frame=useRef(null),seed=useRef(initialXML??BLANK),draft=useRef(initialXML??BLANK),session=useRef(null),loaded=useRef(false),timer=useRef(null),readGeneration=useRef(0),binding=useRef(null),saving=useRef(false),alive=useRef(true),exportPending=useRef(false),exportTimer=useRef(null),pickerOpen=useRef(false)
+  const frame=useRef(null),seed=useRef(initialXML??BLANK),draft=useRef(initialXML??BLANK),session=useRef(null),loaded=useRef(false),timer=useRef(null),readGeneration=useRef(0),binding=useRef(null),saving=useRef(false),alive=useRef(true),exportPending=useRef(false),exportTimer=useRef(null),pickerOpen=useRef(false),preparingRef=useRef(false),prepareAbort=useRef(null)
   const report=setStatus
   const tr=(en,vi)=>prefs.language==='vi'?vi:en
   useEffect(()=>{writePrefs(localStorage,{...prefs,endpoint})},[prefs,endpoint])
+  useEffect(()=>{if(!managed||mode!=='local')return;const controller=new AbortController();setEngineStatus(null);setEngineError('');managedRequest('status',false,{signal:controller.signal}).then(v=>{if(!controller.signal.aborted)setEngineStatus(v)}).catch(e=>{if(!controller.signal.aborted)setEngineError(e.message)});return()=>controller.abort()},[managed,mode,active])
   function send(value){const s=session.current;if(s&&loaded.current)frame.current?.contentWindow?.postMessage(JSON.stringify(value),s.origin)}
   function requestPreview(){if(!ready||exportPending.current)return;exportPending.current=true;send({action:'export',format:'png'});report('PNG requested from editor.');exportTimer.current=setTimeout(()=>{exportPending.current=false;report('PNG export timed out. Try the editor Export menu.')},15000)}
   function bind(value){binding.current=value;setBound(value)}
@@ -61,7 +63,7 @@ export function Studio({ws=null,initialPath=null,initialXML=null,initialName='di
     }
     const unload=e=>{if(session.current||saving.current){e.preventDefault();e.returnValue=''}}
     window.addEventListener('message',receive);window.addEventListener('beforeunload',unload)
-    return ()=>{alive.current=false;window.removeEventListener('message',receive);window.removeEventListener('beforeunload',unload);clearTimeout(timer.current);clearTimeout(exportTimer.current);readGeneration.current++}
+    return ()=>{alive.current=false;window.removeEventListener('message',receive);window.removeEventListener('beforeunload',unload);clearTimeout(timer.current);clearTimeout(exportTimer.current);prepareAbort.current?.abort();readGeneration.current++}
   },[])
   async function loadPath(path){
     if(!ws||session.current)return
@@ -75,11 +77,21 @@ export function Studio({ws=null,initialPath=null,initialXML=null,initialName='di
     finally{if(generation===readGeneration.current)setBusy(false)}
   }
   useEffect(()=>{if(initialPath&&ws)void loadPath(initialPath)},[initialPath,ws])
-  function start(){
+  async function start(){
+    if(preparingRef.current)return
     try{
       if(!ack||busy)throw Error('Acknowledge the selected engine risk first.')
       if(mode==='sample'&&(binding.current||initialXML||initialPath))throw Error('Workspace data cannot use hosted sample.')
-      const url=editorURL(mode,endpoint,location.origin)
+      let target=endpoint
+      if(mode==='local'&&managed){
+        if(!engineStatus||(!engineStatus.installed&&!terms))throw Error('Check engine status and accept upstream evaluation terms first.')
+        preparingRef.current=true;setPreparing(true);report(tr('Preparing local engine…','Đang chuẩn bị engine local…'))
+        const controller=new AbortController();prepareAbort.current=controller
+        const result=await managedRequest('prepare',terms,{signal:controller.signal})
+        if(!alive.current||controller.signal.aborted)return
+        target=result.url;setEngineStatus({version:result.version,installed:true,running:true,installing:false});setTerms(false)
+      }
+      const url=editorURL(mode,target,location.origin)
       if(mode==='local')for(const [k,v] of Object.entries({offline:'1',local:'1',stealth:'1',pwa:'0',suppressNewWindows:'1'}))url.searchParams.set(k,v)
       const xml=mode==='sample'?BLANK:seed.current
       if(!validXML(xml))throw Error('Invalid initial XML.')
@@ -89,7 +101,7 @@ export function Studio({ws=null,initialPath=null,initialXML=null,initialName='di
       loaded.current=false;setReady(false);setCaptured(!s.mermaid);draft.current=xml;session.current=s;setDirty(false);setActive(s)
       report('Connecting to editor…')
       timer.current=setTimeout(()=>report('Editor handshake timed out. Check URL, CSP, network and embed support.'),20000)
-    }catch(e){report(e.message)}
+    }catch(e){if(alive.current){report(e.message);if(managed)setEngineError(e.message)}}finally{preparingRef.current=false;if(alive.current)setPreparing(false)}
   }
   function stop(){
     if(busy||saving.current||!window.confirm('Close editor? Unsaved changes, including edits not yet captured, may be lost.'))return
@@ -113,17 +125,23 @@ export function Studio({ws=null,initialPath=null,initialXML=null,initialName='di
     <style>{css}</style>
     <header className="dds-bar"><strong>Diagram Studio</strong>{active&&<><span className="dds-filename">{bound?.path?.split(/[\\/]/).pop()??active.name}{dirty?' *':''}</span>{bound&&<button disabled={busy||!dirty||!validRevision(bound.base.mtimeMs)} onClick={()=>void persist(draft.current)}>Save captured draft</button>}<button disabled={!captured} onClick={()=>exportDraft(draft.current,active.name)}>{tr('Download XML','Tải XML')}</button><button disabled={!ready} onClick={()=>send({action:'fit',border:16,maxScale:1})}>{tr('Fit','Vừa khung')}</button><button disabled={!ready} onClick={requestPreview}>PNG</button>{ws&&mode==='local'&&<button disabled={busy||!captured} onClick={()=>{pickerOpen.current=true;setPicker('copy')}}>Save As</button>}<button onClick={()=>setFocus(v=>!v)}>{focus?tr('Exit focus','Thoát toàn màn hình'):tr('Focus','Toàn màn hình')}</button><button disabled={busy||!!picker} onClick={stop}>{tr('Close','Đóng')}</button></>}</header>
     {!active?<div className="dds-setup">
-      <h2>{tr('Open diagram editor','Mở trình chỉnh sửa')}</h2><div className="dds-prefs"><label>{tr('Language','Ngôn ngữ')} <select value={prefs.language} onChange={e=>setPrefs(p=>({...p,language:e.target.value}))}><option value="en">English</option><option value="vi">Tiếng Việt</option></select></label><label>{tr('Theme','Giao diện')} <select value={prefs.theme} onChange={e=>setPrefs(p=>({...p,theme:e.target.value}))}><option value="auto">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select></label></div>{readOnly&&<label><input type="checkbox" checked={editingCopy} onChange={e=>{setEditingCopy(e.target.checked);setAck(false)}}/> Edit independent copy (never writes original)</label>}
-      {!initialPath&&!initialXML&&<label>Engine <select disabled={busy||!!bound} value={mode} onChange={e=>changeMode(e.target.value)}><option value="local">Local engine (experimental)</option><option value="sample">Online sample (experimental)</option></select></label>}
+      <h2>{tr('Open diagram editor','Mở trình chỉnh sửa')}</h2><div className="dds-prefs"><label>{tr('Language','Ngôn ngữ')} <select disabled={preparing} value={prefs.language} onChange={e=>setPrefs(p=>({...p,language:e.target.value}))}><option value="en">English</option><option value="vi">Tiếng Việt</option></select></label><label>{tr('Theme','Giao diện')} <select disabled={preparing} value={prefs.theme} onChange={e=>setPrefs(p=>({...p,theme:e.target.value}))}><option value="auto">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select></label></div>{readOnly&&<label><input type="checkbox" disabled={preparing} checked={editingCopy} onChange={e=>{setEditingCopy(e.target.checked);setAck(false)}}/> Edit independent copy (never writes original)</label>}
+      {!initialPath&&!initialXML&&<label>Engine <select disabled={busy||preparing||!!bound} value={mode} onChange={e=>changeMode(e.target.value)}><option value="local">Local engine (experimental)</option><option value="sample">Online sample (experimental)</option></select></label>}
       {mode==='sample'?<p>Connects to embed.diagrams.net. Synthetic diagrams only. File import disabled.</p>:<>
-        <label>Isolated local / private LAN HTTPS URL<input value={endpoint} onChange={e=>{setEndpoint(e.target.value);setAck(false)}} /></label>
-        <p>Requires compatible loopback editor or an explicitly configured trusted private LAN HTTPS engine. Offline isolation not yet verified; non-sensitive test files only.</p>
-        {ws&&!initialPath&&!initialXML&&<button disabled={busy} onClick={()=>setPicker('open')}>Open from Workspace</button>}
-        {bound?<p className="dds-path">Workspace: {bound.path}{!validRevision(bound.base.mtimeMs)&&' (read-only: no revision)'}</p>:!initialPath&&!initialXML&&<label>Import .drawio (optional)<input disabled={busy} type="file" accept=".drawio" onChange={e=>{void open(e.target.files?.[0]);e.target.value=''}}/></label>}
-        {!bound&&!initialPath&&!initialXML&&<><label>Template <select value="" onChange={e=>{const t=TEMPLATES.find(x=>x.id===e.target.value);if(t){seed.current=t.xml;draft.current=t.xml;setMermaid('');setName(t.id+'.drawio');setAck(false);report('Template staged: '+t.label)}}}><option value="">Choose template</option>{TEMPLATES.map(t=><option key={t.id} value={t.id}>{t.label}</option>)}</select></label><button onClick={()=>setReview(v=>!v)}>Import Mermaid / AI XML proposal</button>{review&&<div className="dds-proposal"><label>Format<select value={proposalKind} onChange={e=>setProposalKind(e.target.value)}><option value="xml">Draw.io XML</option><option value="mermaid">Mermaid source</option></select></label><textarea rows={7} value={proposal} onChange={e=>setProposal(e.target.value)} placeholder="Paste generated diagram source"/><p>Stages an independent draft; no automatic workspace write. Conversion may be lossy.</p><button onClick={stageProposal}>Review in editor</button></div>}{mermaid&&<p>Mermaid conversion staged. Save only after reviewing output.</p>}</>}{!bound&&!initialPath&&!initialXML&&<label>Filename<input value={name} onChange={e=>setName(e.target.value)}/></label>}
+        {managedDefault&&<label>{tr('Engine connection','Kết nối engine')}<select disabled={preparing||busy} value={managed?'managed':'external'} onChange={e=>{setManaged(e.target.value==='managed');setAck(false);setTerms(false)}}>{supportsManaged(location.origin)&&<option value="managed">{tr('Automatic local engine (recommended)','Engine local tự động (khuyên dùng)')}</option>}<option value="external">{tr('External engine / private LAN','Engine ngoài / LAN riêng')}</option></select></label>}
+        {managed?<div className="dds-proposal">
+          <p role="status">{engineStatus?engineStatus.installed?tr('Engine installed; starts automatically when you open the editor.','Engine đã cài; tự khởi động khi mở editor.'):tr('Engine not installed. Download once, then reuse the local cache.','Engine chưa cài. Tải một lần, sau đó dùng lại cache local.') :tr('Checking engine…','Đang kiểm tra engine…')}</p>
+          {engineStatus&&<p>Draw.io {engineStatus.version}</p>}
+          {engineError&&<p role="alert">{engineError} <button disabled={preparing} onClick={()=>{setEngineError('');managedRequest('status').then(setEngineStatus).catch(e=>setEngineError(e.message))}}>{tr('Retry status','Kiểm tra lại')}</button></p>}
+          {engineStatus&&!engineStatus.installed&&<><p><a href="https://github.com/jgraph/drawio/blob/v32.8.3/README.md" target="_blank" rel="noreferrer">{tr('Upstream evaluation terms','Điều khoản sử dụng bản thử nghiệm')}</a></p><label className="dds-check"><input type="checkbox" disabled={preparing} checked={terms} onChange={e=>setTerms(e.target.checked)}/>{tr('I accept the upstream evaluation terms and authorize the pinned engine download.','Tôi chấp nhận điều khoản thử nghiệm và đồng ý tải engine đã ghim phiên bản.')}</label></>}
+          <p>{tr('No Python or manual server. Non-sensitive evaluation data only.','Không cần Python hoặc server thủ công. Chỉ dùng dữ liệu thử nghiệm không nhạy cảm.')}</p>
+        </div>:<><label>Isolated local / private LAN HTTPS URL<input disabled={preparing} value={endpoint} onChange={e=>{setEndpoint(e.target.value);setAck(false)}} /></label><p>Requires compatible loopback editor or an explicitly configured trusted private LAN HTTPS engine. Non-sensitive test files only.</p></>}
+        {ws&&!initialPath&&!initialXML&&<button disabled={busy||preparing} onClick={()=>setPicker('open')}>Open from Workspace</button>}
+        {bound?<p className="dds-path">Workspace: {bound.path}{!validRevision(bound.base.mtimeMs)&&' (read-only: no revision)'}</p>:!initialPath&&!initialXML&&<label>Import .drawio (optional)<input disabled={busy||preparing} type="file" accept=".drawio" onChange={e=>{void open(e.target.files?.[0]);e.target.value=''}}/></label>}
+        {!bound&&!initialPath&&!initialXML&&<><label>Template <select disabled={preparing} value="" onChange={e=>{const t=TEMPLATES.find(x=>x.id===e.target.value);if(t){seed.current=t.xml;draft.current=t.xml;setMermaid('');setName(t.id+'.drawio');setAck(false);report('Template staged: '+t.label)}}}><option value="">Choose template</option>{TEMPLATES.map(t=><option key={t.id} value={t.id}>{t.label}</option>)}</select></label><button disabled={preparing} onClick={()=>setReview(v=>!v)}>Import Mermaid / AI XML proposal</button>{review&&<div className="dds-proposal"><label>Format<select value={proposalKind} onChange={e=>setProposalKind(e.target.value)}><option value="xml">Draw.io XML</option><option value="mermaid">Mermaid source</option></select></label><textarea rows={7} value={proposal} onChange={e=>setProposal(e.target.value)} placeholder="Paste generated diagram source"/><p>Stages an independent draft; no automatic workspace write. Conversion may be lossy.</p><button disabled={preparing} onClick={stageProposal}>Review in editor</button></div>}{mermaid&&<p>Mermaid conversion staged. Save only after reviewing output.</p>}</>}{!bound&&!initialPath&&!initialXML&&<label>Filename<input disabled={preparing} value={name} onChange={e=>setName(e.target.value)}/></label>}
       </>}
-      <label className="dds-check"><input type="checkbox" checked={ack} onChange={e=>setAck(e.target.checked)}/> I understand the experimental engine and data restrictions.</label>
-      <button onClick={start} disabled={!ack||busy||!!picker||(!!initialPath&&!bound)}>{tr('Start editor','Mở editor')}</button>
+      <label className="dds-check"><input type="checkbox" disabled={preparing} checked={ack} onChange={e=>setAck(e.target.checked)}/> I understand the experimental engine and data restrictions.</label>
+      <button onClick={start} disabled={!ack||busy||preparing||!!picker||(!!initialPath&&!bound)||(mode==='local'&&managed&&(!engineStatus||(!engineStatus.installed&&!terms)))}>{preparing?tr('Preparing engine…','Đang chuẩn bị engine…'):tr('Start editor','Mở editor')}</button>
     </div>:<iframe ref={frame} className="dds-frame" title="Diagram editor" src={active.url} sandbox="allow-scripts allow-same-origin allow-downloads" referrerPolicy="no-referrer"/>}
     {preview&&<div className="dds-picker" role="dialog" aria-label="PNG preview"><div className="dds-bar"><strong>PNG preview</strong><a href={preview} download="diagram.png">Download PNG</a><button onClick={()=>setPreview(null)}>Close</button></div><img src={preview} alt="Diagram PNG preview" style={{maxWidth:'100%',maxHeight:'75vh',objectFit:'contain'}}/></div>}{picker&&ws&&<Picker ws={ws} kind={picker} xml={draft.current} onClose={()=>{pickerOpen.current=false;setPicker(null)}} onSelect={(path,base)=>{pickerOpen.current=false;setPicker(null);if(picker==='open')void loadPath(path);else report('Copy created: '+path+'; original binding unchanged.')}}/>}
     <footer role="status" className="dds-status">{status}</footer>
