@@ -5,11 +5,11 @@ export function validFrameHello(event,source,nonce){
     event.data?.kind===FRAME_KIND&&event.data?.nonce===nonce&&
     event.ports?.length===1
 }
-function escapeScript(value){return value.replace(/<\\/script/gi,'<\\\\/script').replace(/<!--/g,'<\\x21--')}
-function escapeStyle(value){return value.replace(/<\\/style/gi,'<\\\\/style')}
+function escapeScript(value){return value.replace(/<\/script/gi,'<\\\/script').replace(/<!--/g,'<\\x21--')}
+function escapeStyle(value){return value.replace(/<\/style/gi,'<\\\/style')}
 export function frameHTML({script,css,origin,nonce}){
   if(typeof script!=='string'||!script.length||typeof css!=='string')throw Error('Missing verified bundled editor.')
-  if(!/^https?:\\/\\/[^/]+$/.test(origin)||!/^[0-9a-f-]{36}$/.test(nonce))throw Error('Invalid frame handshake.')
+  if(!/^https?:\/\/[^/]+$/.test(origin)||!/^[0-9a-f-]{36}$/.test(nonce))throw Error('Invalid frame handshake.')
   const bootstrap=`"use strict";
 const targetOrigin=${JSON.stringify(origin)},token=${JSON.stringify(nonce)};
 const channel=new MessageChannel(); const port=channel.port1;
