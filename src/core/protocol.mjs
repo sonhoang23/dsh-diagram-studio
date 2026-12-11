@@ -1,12 +1,18 @@
 export const MAX_XML = 2 * 1024 * 1024
 export const HOSTED = 'https://embed.diagrams.net'
 export const BLANK = '<mxfile><diagram name="Page-1" id="page-1"><mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/></root></mxGraphModel></diagram></mxfile>'
+export function allowedLocalURL(url){
+  if(url.username||url.password||url.search||url.hash)return false
+  if(['localhost','127.0.0.1','[::1]'].includes(url.hostname))return ['http:','https:'].includes(url.protocol)
+  const parts=url.hostname.split('.')
+  if(url.protocol!=='https:'||parts.length!==4||parts.some(p=>!/^\d{1,3}$/.test(p)||Number(p)>255))return false
+  const [a,b]=parts.map(Number)
+  return a===10||(a===172&&b>=16&&b<=31)||(a===192&&b===168)
+}
 export function editorURL(mode, endpoint, parentOrigin) {
   if (mode !== 'sample' && mode !== 'local') throw Error('Unknown engine mode.')
   const url = new URL(mode === 'sample' ? HOSTED + '/' : endpoint)
-  if (mode === 'local' && (!['http:', 'https:'].includes(url.protocol) ||
-      !['localhost','127.0.0.1','[::1]'].includes(url.hostname) ||
-      url.username || url.password || url.search || url.hash)) throw Error('Use an isolated loopback editor URL without credentials, query or fragment.')
+  if (mode === 'local' && !allowedLocalURL(url)) throw Error('Use loopback HTTP(S) or an explicit private LAN HTTPS IPv4 editor URL, without credentials, query or fragment.')
   if (url.origin === parentOrigin) throw Error('Editor must be on a different origin from DSH.')
   for (const [key,value] of Object.entries({embed:'1',proto:'json',spin:'1',libraries:'1',noExitBtn:'1',saveAndExit:'0'})) url.searchParams.set(key,value)
   return url

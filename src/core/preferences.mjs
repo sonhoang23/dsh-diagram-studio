@@ -1,5 +1,6 @@
+import {allowedLocalURL} from './protocol.mjs'
 export const DEFAULTS=Object.freeze({language:'en',theme:'auto',endpoint:'http://127.0.0.1:8080/'})
-function safeEndpoint(raw){try{const u=new URL(raw);if(['http:','https:'].includes(u.protocol)&&['localhost','127.0.0.1','[::1]'].includes(u.hostname)&&!u.username&&!u.password&&!u.search&&!u.hash&&raw.length<256)return raw}catch{}return DEFAULTS.endpoint}
+function safeEndpoint(raw){try{const u=new URL(raw);if(allowedLocalURL(u)&&raw.length<256)return raw}catch{}return DEFAULTS.endpoint}
 export function normalizePrefs(value){
   return {language:['en','vi'].includes(value?.language)?value.language:'en',theme:['auto','light','dark'].includes(value?.theme)?value.theme:'auto',endpoint:safeEndpoint(value?.endpoint)}
 }

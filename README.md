@@ -33,7 +33,7 @@ Restart DSH Web, hard refresh, open **Diagram Studio** in right sidebar. Choose 
 
 Use editor Save for current XML. Save captured draft / Save As / Download XML use last autosave snapshot; ensure edits are committed in editor first. Save As never rebinds original. External edits cause a conflict, preserve draft and reopen manually. Exact Windows temp-file EPERM/EBUSY contention is retried with fresh baseline checks (100/250/500 ms); other errors never retry blindly. No automatic workspace writes. Engine menu handles native export features; PNG button previews a bounded PNG. SVG export via engine menu depends on runtime; no raw SVG inserted into DSH. Import Mermaid stages independent conversion, preserves original source in descriptor metadata when supported; review for loss. AI proposal accepts pasted XML only; no agent tool registration.
 
-Desktop/mobile focus and partial Vietnamese shell are candidates; mobile requires local engine reachable from that device, loopback is not the PC's address. Do not expose the loopback server publicly.
+Desktop/mobile focus and partial Vietnamese shell are candidates; mobile requires a reachable engine. Loopback is not the PC's address; [explicit private LAN HTTPS setup](docs/LOCAL_ENGINE.md#mobile-on-a-private-lan-explicit-opt-in) is provided for testing. Do not expose the server publicly.
 
 ## Development and checks
 

@@ -11,3 +11,5 @@ Next: inspect CI; fix any failures; execute actual local editor + DSH/mobile/rol
 CI 48748697221 on 9ef2fe4b8dc99178e5eafa365a16885d49bea028: 16/16 Node tests passed, build, Python compile and pack passed. Browser installation failed because ubuntu-latest resolved to unsupported Ubuntu 26.04 with Playwright 1.56.1; no browser test executed. Pin runner Ubuntu 24.04, rerun without suppressing failure. P04–P06 CI 48748429606 succeeded.
 
 DS-302 follow-up: bounded Windows EPERM/EBUSY temp-file rename retries only for exact Better Sidebar fs-error signature; re-read baseline each time, refuse external changes and ambiguous failures. Three tests added; new CI pending. Actual Windows acceptance remains pending.
+
+DS-501 follow-up: private LAN HTTPS IPv4 support (explicit RFC1918 bind, TLS cert/key, exact DSH frame parent; default loopback unchanged). URL and preferences allowlist tests added. Actual mobile/TLS and network gates pending. New CI pending.
