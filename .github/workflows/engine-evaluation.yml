@@ -1,0 +1,47 @@
+name: Pinned engine evaluation
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'engine/**'
+      - 'scripts/local-engine.py'
+      - 'scripts/real-engine-smoke.mjs'
+      - '.github/workflows/engine-evaluation.yml'
+permissions:
+  contents: read
+jobs:
+  synthetic-evaluation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm install --no-audit --no-fund
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      # Upstream publishes the repository release for evaluation. Download in
+      # an ephemeral runner for synthetic tests only; do not upload engine files.
+      - run: python scripts/local-engine.py install --accept-upstream-terms
+      - name: Test pinned editor without external browser requests
+        run: |
+          python scripts/local-engine.py serve > /tmp/diagram-engine.log 2>&1 &
+          engine_pid=$!
+          trap 'kill "$engine_pid" || true; cat /tmp/diagram-engine.log' EXIT
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:8080/ > /dev/null; then break; fi
+            sleep 1
+          done
+          node scripts/real-engine-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: synthetic-engine-diagnostics
+          path: artifacts/engine-evaluation/
+          if-no-files-found: ignore
+          retention-days: 7

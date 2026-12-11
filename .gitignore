@@ -5,3 +5,4 @@ demo/app.js
 coverage/
 .engine/
 __pycache__/
+artifacts/

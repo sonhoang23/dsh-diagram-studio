@@ -13,3 +13,5 @@ CI 48748697221 on 9ef2fe4b8dc99178e5eafa365a16885d49bea028: 16/16 Node tests pas
 DS-302 follow-up: bounded Windows EPERM/EBUSY temp-file rename retries only for exact Better Sidebar fs-error signature; re-read baseline each time, refuse external changes and ambiguous failures. Three tests added; new CI pending. Actual Windows acceptance remains pending.
 
 DS-501 follow-up: private LAN HTTPS IPv4 support (explicit RFC1918 bind, TLS cert/key, exact DSH frame parent; default loopback unchanged). URL and preferences allowlist tests added. Actual mobile/TLS and network gates pending. New CI pending.
+
+CI 48748827512 (Ubuntu 24.04 fix) and 48748972831 (Windows retry follow-up) completed successfully including desktop/narrow Chromium mock editor smoke; latter includes 19 unit tests. Latest LAN follow-up 7a1d93322969eee7273ef53783a7ad7059630347 has CI in progress at observation. Separate pinned real-engine evaluation workflow and script added for synthetic testing, no engine redistribution; result pending. Real DSH, mobile, license and OS-level offline gates remain open.

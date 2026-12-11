@@ -20,3 +20,7 @@ Default remains 127.0.0.1. The candidate permits literal RFC1918 IPv4 addresses 
     python scripts/local-engine.py serve --bind 192.168.1.10 --port 8443 --cert engine-cert.pem --key engine-key.pem --parent-origin https://192.168.1.10:4443
 
 Use https://192.168.1.10:8443/ in Studio on the phone. Only allow authorized LAN clients through your firewall; no router forwarding or public exposure. HTTPS is required, no wildcard/public bind. CSP frame-ancestors limits embedding to the configured DSH origin; it is not a substitute for network access control. Verify certificate, DSH CSP, private-network browser permissions, mobile interaction and no external requests. Local test only until acceptance.
+
+## Separate synthetic real-engine check
+
+After provisioning and starting the engine, build the demo, install Playwright Chromium and run `node scripts/real-engine-smoke.mjs`. This uses a synthetic template, real isolated engine init/load, captured XML download and real PNG export. Browser routes abort external origins, diagnostics are recorded. The separate GitHub evaluation workflow downloads the public upstream evaluation WAR only in an ephemeral runner; only synthetic screenshots and diagnostic messages are retained, no upstream assets uploaded. This is not a real DSH test, legal approval, or proof of OS-level offline isolation.
