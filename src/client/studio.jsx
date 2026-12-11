@@ -5,7 +5,7 @@ import {readPrefs,writePrefs} from '../core/preferences.mjs'
 import {TEMPLATES,mermaidLoad} from '../core/templates.mjs'
 import {managedRequest,supportsManaged} from './managed-engine.mjs'
 import {TunnelTrial} from './tunnel-trial.jsx'
-import {supportsTunnel} from './tunnel-client.mjs'
+import {supportsTunnel,tunnelRequest,tunnelURL,bridgePort} from './tunnel-client.mjs'
 import {Picker} from './picker.jsx'
 import css from './studio.css'
 function download(xml,name) {
@@ -17,12 +17,12 @@ function download(xml,name) {
 export function Studio({ws=null,initialPath=null,initialXML=null,initialName='diagram.drawio',readOnly=false,managedDefault=false}={}) {
   const [prefs,setPrefs]=useState(()=>readPrefs(localStorage)),[mode,setMode]=useState('local'),[endpoint,setEndpoint]=useState(()=>readPrefs(localStorage).endpoint),[ack,setAck]=useState(false),[managed,setManaged]=useState(managedDefault&&supportsManaged(location.origin)),[engineStatus,setEngineStatus]=useState(null),[engineError,setEngineError]=useState(''),[terms,setTerms]=useState(false),[preparing,setPreparing]=useState(false),[proposal,setProposal]=useState(''),[proposalKind,setProposalKind]=useState('xml'),[mermaid,setMermaid]=useState(''),[review,setReview]=useState(false),[preview,setPreview]=useState(null),[editingCopy,setEditingCopy]=useState(!readOnly)
   const [active,setActive]=useState(null),[status,setStatus]=useState('Choose an editor mode.'),[name,setName]=useState(initialName),[focus,setFocus]=useState(false),[picker,setPicker]=useState(null),[busy,setBusy]=useState(false),[bound,setBound]=useState(null),[dirty,setDirty]=useState(false),[ready,setReady]=useState(false),[tunnelTrial,setTunnelTrial]=useState(false),[captured,setCaptured]=useState(false)
-  const frame=useRef(null),seed=useRef(initialXML??BLANK),draft=useRef(initialXML??BLANK),session=useRef(null),loaded=useRef(false),timer=useRef(null),readGeneration=useRef(0),binding=useRef(null),saving=useRef(false),alive=useRef(true),exportPending=useRef(false),exportTimer=useRef(null),pickerOpen=useRef(false),preparingRef=useRef(false),prepareAbort=useRef(null)
+  const bridge=useRef(null),autoAttempt=useRef(false),frame=useRef(null),seed=useRef(initialXML??BLANK),draft=useRef(initialXML??BLANK),session=useRef(null),loaded=useRef(false),timer=useRef(null),readGeneration=useRef(0),binding=useRef(null),saving=useRef(false),alive=useRef(true),exportPending=useRef(false),exportTimer=useRef(null),pickerOpen=useRef(false),preparingRef=useRef(false),prepareAbort=useRef(null)
   const report=setStatus
   const tr=(en,vi)=>prefs.language==='vi'?vi:en
   useEffect(()=>{writePrefs(localStorage,{...prefs,endpoint})},[prefs,endpoint])
   useEffect(()=>{if(!managed||mode!=='local')return;const controller=new AbortController();setEngineStatus(null);setEngineError('');managedRequest('status',false,{signal:controller.signal}).then(v=>{if(!controller.signal.aborted)setEngineStatus(v)}).catch(e=>{if(!controller.signal.aborted)setEngineError(e.message)});return()=>controller.abort()},[managed,mode,active])
-  function send(value){const s=session.current;if(s&&loaded.current)frame.current?.contentWindow?.postMessage(JSON.stringify(value),s.origin)}
+  function send(value){const s=session.current;if(s&&loaded.current){if(s.embedded)bridge.current?.postMessage(JSON.stringify(value));else frame.current?.contentWindow?.postMessage(JSON.stringify(value),s.origin)}}
   function requestPreview(){if(!ready||exportPending.current)return;exportPending.current=true;send({action:'export',format:'png'});report('PNG requested from editor.');exportTimer.current=setTimeout(()=>{exportPending.current=false;report('PNG export timed out. Try the editor Export menu.')},15000)}
   function bind(value){binding.current=value;setBound(value)}
   function exportDraft(xml=draft.current,filename=session.current?.name??name){try{download(xml,filename);report('Download requested. Verify the file on disk.')}catch(e){report(e.message)}}
@@ -45,13 +45,14 @@ export function Studio({ws=null,initialPath=null,initialXML=null,initialName='di
     const receive=event=>{
       const current=session.current
       if(!current)return
+      if(current.embedded){const port=bridgePort(event,frame.current?.contentWindow,current.nonce);if(port){if(bridge.current)port.close();else bridge.current=port;return}if(!bridge.current)return}
       const msg=decodeEvent(event,frame.current?.contentWindow,current.origin)
       if(!msg)return
       if(msg.event==='init'){
         if(loaded.current){report('Editor reinitialized. Download the last draft before reconnecting.');return}
         loaded.current=true
         const payload=current.mermaid?mermaidLoad(current.mermaid,current.name):JSON.stringify({...JSON.parse(loadMessage(current.xml,current.name)),...(current.readOnly?{readOnly:true,noSaveBtn:1,autosave:0}:{})})
-        frame.current.contentWindow.postMessage(payload,current.origin)
+        if(current.embedded)bridge.current.postMessage(payload);else frame.current.contentWindow.postMessage(payload,current.origin)
         report('Editor initialized; waiting for diagram load.')
       }else if(msg.event==='load'&&loaded.current){
         clearTimeout(timer.current);setReady(true);report('Editor loaded. Editor Save explicitly saves or downloads the XML.')
@@ -65,7 +66,7 @@ export function Studio({ws=null,initialPath=null,initialXML=null,initialName='di
     }
     const unload=e=>{if(session.current||saving.current){e.preventDefault();e.returnValue=''}}
     window.addEventListener('message',receive);window.addEventListener('beforeunload',unload)
-    return ()=>{alive.current=false;window.removeEventListener('message',receive);window.removeEventListener('beforeunload',unload);clearTimeout(timer.current);clearTimeout(exportTimer.current);prepareAbort.current?.abort();readGeneration.current++}
+    return ()=>{alive.current=false;window.removeEventListener('message',receive);window.removeEventListener('beforeunload',unload);clearTimeout(timer.current);clearTimeout(exportTimer.current);prepareAbort.current?.abort();bridge.current?.close();readGeneration.current++}
   },[])
   async function loadPath(path){
     if(!ws||session.current)return
@@ -79,6 +80,23 @@ export function Studio({ws=null,initialPath=null,initialXML=null,initialName='di
     finally{if(generation===readGeneration.current)setBusy(false)}
   }
   useEffect(()=>{if(initialPath&&ws)void loadPath(initialPath)},[initialPath,ws])
+  async function openEmbedded(){
+    if(preparingRef.current||session.current||busy)return
+    preparingRef.current=true;setPreparing(true);report('Opening embedded editor…')
+    const controller=new AbortController();prepareAbort.current=controller
+    try{
+      const value=await tunnelRequest('open',false,{signal:controller.signal})
+      if(!alive.current||controller.signal.aborted)return
+      const xml=seed.current;if(!validXML(xml))throw Error('Invalid initial XML.')
+      const url=new URL(tunnelURL(value,location.origin));url.searchParams.set('lang',prefs.language)
+      if(prefs.theme!=='auto')url.searchParams.set('dark',prefs.theme==='dark'?'1':'0')
+      const s={url:url.href,origin:'null',nonce:value.nonce,embedded:true,xml,name:diagramName(name),readOnly:!editingCopy,mermaid}
+      bridge.current?.close();bridge.current=null;loaded.current=false;setReady(false);setCaptured(!mermaid);draft.current=xml;session.current=s;setDirty(false);setActive(s)
+      timer.current=setTimeout(()=>report('Embedded editor handshake timed out. Close and retry.'),30000)
+    }catch(e){if(alive.current&&!controller.signal.aborted)report(e.message)}
+    finally{preparingRef.current=false;if(alive.current)setPreparing(false)}
+  }
+  // Explicit evaluation acknowledgement is retained; no automatic workspace transfer.
   async function start(){
     if(preparingRef.current)return
     try{
@@ -107,7 +125,7 @@ export function Studio({ws=null,initialPath=null,initialXML=null,initialName='di
   }
   function stop(){
     if(busy||saving.current||!window.confirm('Close editor? Unsaved changes, including edits not yet captured, may be lost.'))return
-    clearTimeout(timer.current);clearTimeout(exportTimer.current);session.current=null;setReady(false);setCaptured(false);setActive(null);setFocus(false);setAck(false);setDirty(false);seed.current=binding.current?.base.content??initialXML??BLANK;draft.current=seed.current;setMermaid('');setPreview(null);exportPending.current=false;report('Editor closed.')
+    clearTimeout(timer.current);clearTimeout(exportTimer.current);session.current=null;bridge.current?.close();bridge.current=null;setReady(false);setCaptured(false);setActive(null);setFocus(false);setAck(false);setDirty(false);seed.current=binding.current?.base.content??initialXML??BLANK;draft.current=seed.current;setMermaid('');setPreview(null);exportPending.current=false;report('Editor closed.')
   }
   function changeMode(value){setMermaid('');setProposal('');setReview(false);readGeneration.current++;setMode(value);setAck(false);bind(null);seed.current=BLANK;draft.current=BLANK;setName('diagram.drawio');report('Choose and acknowledge the selected engine.')}
   async function open(file){
@@ -127,7 +145,7 @@ export function Studio({ws=null,initialPath=null,initialXML=null,initialName='di
     <style>{css}</style>
     <header className="dds-bar"><strong>Diagram Studio</strong>{active&&<><span className="dds-filename">{bound?.path?.split(/[\\/]/).pop()??active.name}{dirty?' *':''}</span>{bound&&<button disabled={busy||!dirty||!validRevision(bound.base.mtimeMs)} onClick={()=>void persist(draft.current)}>Save captured draft</button>}<button disabled={!captured} onClick={()=>exportDraft(draft.current,active.name)}>{tr('Download XML','Tải XML')}</button><button disabled={!ready} onClick={()=>send({action:'fit',border:16,maxScale:1})}>{tr('Fit','Vừa khung')}</button><button disabled={!ready} onClick={requestPreview}>PNG</button>{ws&&mode==='local'&&<button disabled={busy||!captured} onClick={()=>{pickerOpen.current=true;setPicker('copy')}}>Save As</button>}<button onClick={()=>setFocus(v=>!v)}>{focus?tr('Exit focus','Thoát toàn màn hình'):tr('Focus','Toàn màn hình')}</button><button disabled={busy||!!picker} onClick={stop}>{tr('Close','Đóng')}</button></>}</header>
     {tunnelTrial?<TunnelTrial onClose={()=>setTunnelTrial(false)}/>:!active?<div className="dds-setup">
-      <h2>{tr('Open diagram editor','Mở trình chỉnh sửa')}</h2>{managedDefault&&supportsTunnel(location.origin)&&<button disabled={busy||preparing} onClick={()=>setTunnelTrial(true)}>{tr('Test via existing DSH tunnel','Thử engine qua tunnel DSH hiện tại')}</button>}<div className="dds-prefs"><label>{tr('Language','Ngôn ngữ')} <select disabled={preparing} value={prefs.language} onChange={e=>setPrefs(p=>({...p,language:e.target.value}))}><option value="en">English</option><option value="vi">Tiếng Việt</option></select></label><label>{tr('Theme','Giao diện')} <select disabled={preparing} value={prefs.theme} onChange={e=>setPrefs(p=>({...p,theme:e.target.value}))}><option value="auto">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select></label></div>{readOnly&&<label><input type="checkbox" disabled={preparing} checked={editingCopy} onChange={e=>{setEditingCopy(e.target.checked);setAck(false)}}/> Edit independent copy (never writes original)</label>}
+      <h2>{tr('Open diagram editor','Mở trình chỉnh sửa')}</h2>{managedDefault&&supportsTunnel(location.origin)&&<button disabled={!ack||busy||preparing||!!picker||(!!initialPath&&!bound)} onClick={()=>void openEmbedded()}>{tr('Open embedded editor (evaluation)','Mở editor tích hợp (thử nghiệm)')}</button>}{managedDefault&&supportsTunnel(location.origin)&&<button disabled={busy||preparing} onClick={()=>setTunnelTrial(true)}>{tr('Test via existing DSH tunnel','Thử engine qua tunnel DSH hiện tại')}</button>}<div className="dds-prefs"><label>{tr('Language','Ngôn ngữ')} <select disabled={preparing} value={prefs.language} onChange={e=>setPrefs(p=>({...p,language:e.target.value}))}><option value="en">English</option><option value="vi">Tiếng Việt</option></select></label><label>{tr('Theme','Giao diện')} <select disabled={preparing} value={prefs.theme} onChange={e=>setPrefs(p=>({...p,theme:e.target.value}))}><option value="auto">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select></label></div>{readOnly&&<label><input type="checkbox" disabled={preparing} checked={editingCopy} onChange={e=>{setEditingCopy(e.target.checked);setAck(false)}}/> Edit independent copy (never writes original)</label>}
       {!initialPath&&!initialXML&&<label>Engine <select disabled={busy||preparing||!!bound} value={mode} onChange={e=>changeMode(e.target.value)}><option value="local">Local engine (experimental)</option><option value="sample">Online sample (experimental)</option></select></label>}
       {mode==='sample'?<p>Connects to embed.diagrams.net. Synthetic diagrams only. File import disabled.</p>:<>
         {managedDefault&&<label>{tr('Engine connection','Kết nối engine')}<select disabled={preparing||busy} value={managed?'managed':'external'} onChange={e=>{setManaged(e.target.value==='managed');setAck(false);setTerms(false)}}>{supportsManaged(location.origin)&&<option value="managed">{tr('Automatic local engine (recommended)','Engine local tự động (khuyên dùng)')}</option>}<option value="external">{tr('External engine / private LAN','Engine ngoài / LAN riêng')}</option></select></label>}
@@ -144,7 +162,7 @@ export function Studio({ws=null,initialPath=null,initialXML=null,initialName='di
       </>}
       <label className="dds-check"><input type="checkbox" disabled={preparing} checked={ack} onChange={e=>setAck(e.target.checked)}/> I understand the experimental engine and data restrictions.</label>
       <button onClick={start} disabled={!ack||busy||preparing||!!picker||(!!initialPath&&!bound)||(mode==='local'&&managed&&(!engineStatus||(!engineStatus.installed&&!terms)))}>{preparing?tr('Preparing engine…','Đang chuẩn bị engine…'):tr('Start editor','Mở editor')}</button>
-    </div>:<iframe ref={frame} className="dds-frame" title="Diagram editor" src={active.url} sandbox="allow-scripts allow-same-origin allow-downloads" referrerPolicy="no-referrer"/>}
+    </div>:<iframe ref={frame} className="dds-frame" title="Diagram editor" src={active.url} sandbox={active.embedded?"allow-scripts allow-downloads":"allow-scripts allow-same-origin allow-downloads"} referrerPolicy="no-referrer"/>}
     {preview&&<div className="dds-picker" role="dialog" aria-label="PNG preview"><div className="dds-bar"><strong>PNG preview</strong><a href={preview} download="diagram.png">Download PNG</a><button onClick={()=>setPreview(null)}>Close</button></div><img src={preview} alt="Diagram PNG preview" style={{maxWidth:'100%',maxHeight:'75vh',objectFit:'contain'}}/></div>}{picker&&ws&&<Picker ws={ws} kind={picker} xml={draft.current} onClose={()=>{pickerOpen.current=false;setPicker(null)}} onSelect={(path,base)=>{pickerOpen.current=false;setPicker(null);if(picker==='open')void loadPath(path);else report('Copy created: '+path+'; original binding unchanged.')}}/>}
     <footer role="status" className="dds-status">{status}</footer>
   </section>

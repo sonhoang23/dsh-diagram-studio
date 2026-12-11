@@ -3,9 +3,9 @@ const NONCE=/^[a-f0-9]{64}$/
 export function supportsTunnel(origin){try{const u=new URL(origin);return u.protocol==='https:'||(u.protocol==='http:'&&['localhost','127.0.0.1','[::1]'].includes(u.hostname))}catch{return false}}
 export async function tunnelRequest(action,accept=false,{origin=location.origin,request=fetch,signal}={}){
   if(!supportsTunnel(origin))throw Error('Tunnel trial requires HTTPS or local DSH Web.')
-  const response=await request(new URL('/diagram-studio/tunnel',origin),{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({action,accept:accept===true}),signal})
+  const response=await request(new URL('/diagram-studio/tunnel',origin),{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({action,accept:accept===true}),signal:signal?AbortSignal.any([signal,AbortSignal.timeout(15000)]):AbortSignal.timeout(15000)})
   const payload=await response.json().catch(()=>null)
-  if(!response.ok||payload?.ok!==true||!payload.value)throw Error(payload?.error||'Tunnel engine unavailable; check plugin and DSH authentication.')
+  if(!response.ok||payload?.ok!==true||!payload.value)throw Error(payload?.error||('Editor route HTTP '+response.status+' ('+(response.headers.get('content-type')||'unknown response')+'). Check DSH host route registration and authentication.'))
   return payload.value
 }
 export function tunnelURL(value,origin){

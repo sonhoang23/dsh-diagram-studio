@@ -9,7 +9,7 @@ export function TunnelTrial({onClose}){
   useEffect(()=>{
     alive.current=true
     const abort=new AbortController()
-    tunnelRequest('status',false,{signal:abort.signal}).then(v=>{if(!abort.signal.aborted){setStatus(v);setMessage(v.installed?'Engine ready on DSH host.':'Engine must be installed once on DSH host.')}}).catch(e=>{if(!abort.signal.aborted)setError(e.message)})
+    tunnelRequest('status',false,{signal:abort.signal}).then(v=>{if(!abort.signal.aborted){setStatus(v);setMessage(v.installed?'Engine ready on DSH host.':'Engine must be installed once on DSH host.')}}).catch(e=>{if(!abort.signal.aborted){setError(e.message);setMessage('Editor route unavailable. Close and retry.')}})
     function receive(e){
       const s=current.current,source=frame.current?.contentWindow
       if(!s)return

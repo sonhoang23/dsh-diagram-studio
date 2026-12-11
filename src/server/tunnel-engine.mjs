@@ -42,10 +42,12 @@ export class TunnelEngine {
   control(){return {kind:'exact',path:CONTROL,handler:async(req,res)=>{
     try{
       if(this.closed||typeof this.connection?.requestRejection!=='function'||this.connection.requestRejection(req)!==undefined)return response(res,403,{ok:false,error:'Forbidden'})
-      if(req.method!=='POST'||req.headers['content-type']!=='application/json')return response(res,405,{ok:false,error:'POST JSON required'})
+      if(req.method!=='POST'||req.headers['content-type']?.split(';')[0]!=='application/json')return response(res,405,{ok:false,error:'POST JSON required'})
       const origin=parentOrigin(req)
       let body='';for await(const chunk of req){body+=String(chunk);if(body.length>1024)return response(res,413,{ok:false,error:'Request too large'})}
       const value=JSON.parse(body),status=await this.manager.status()
+      if(value?.action==='open'&&status.installed)return response(res,200,{ok:true,value:this.issue(origin)})
+      if(value?.action==='open')return response(res,409,{ok:false,error:'Static editor not installed. Run npm run editor:install -- --accept-evaluation-terms on the DSH host.'})
       if(value?.action==='status')return response(res,200,{ok:true,value:{...status,installing:!!this.install||status.installing,error:this.error}})
       if(value?.action!=='prepare')return response(res,400,{ok:false,error:'Unknown action'})
       if(status.installed)return response(res,200,{ok:true,value:this.issue(origin)})
