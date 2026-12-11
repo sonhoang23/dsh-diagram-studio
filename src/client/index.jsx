@@ -1,6 +1,6 @@
 import React,{useMemo,useSyncExternalStore} from 'react'
 import {registerNativeDocument} from './native-document.jsx'
-import {Studio} from './studio.jsx'
+import {FrontendStudio} from './frontend-only.jsx'
 import {workspace} from './workspace.mjs'
 import {isDiagram} from '../core/workspace.mjs'
 const ID='dsh-diagram-studio', KEY=ID+':native', FILE=ID+':file'
@@ -13,11 +13,11 @@ const publish=v=>{optional=v;listeners.forEach(fn=>fn())}
 function NativeStudio({sessionId,useTabInfo}){
   const {tab}=useTabInfo(),service=useSyncExternalStore(subscribe,get,get)
   const ws=useMemo(()=>service&&sessionId?workspace(service,{sessionId}):null,[service,sessionId])
-  return <Studio key={(sessionId??'')+':'+tab.id} ws={ws} managedDefault/>
+  return <FrontendStudio key={(sessionId??'')+':'+tab.id} ws={ws}/>
 }
 function WorkspaceStudio({service,scope,path}){
   const ws=useMemo(()=>workspace(service,scope),[service,scope.sessionId,scope.cwd])
-  return <Studio key={scope.sessionId+':'+(scope.cwd??'')+':'+path} ws={ws} initialPath={path} managedDefault/>
+  return <FrontendStudio key={scope.sessionId+':'+(scope.cwd??'')+':'+path} ws={ws} initialPath={path}/>
 }
 function registerSidebar(service){
   const disposers=[]
