@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0-beta.0 — P02.4 frontend-only (2026-12-11)
+- Bundle pinned upstream draw.io v32.8.3 integration JS/CSS into regular DSH frontend; no runtime engine service, port, reverse proxy or Cloudflare hostname.
+- Opaque-origin iframe with restrictive no-egress CSP, exact-origin and source MessageChannel. Keep revision-safe Better Sidebar workspace adapter.
+- Simplified open/edit/Save/Save As/download/fit/focus UI; original mxGraph Add box and XML save tested in real browser.
+- GitHub CI: 36 Node unit tests, build/pack, real upstream Chromium desktop/narrow editor and edit XML tests passed. Real DSH/Cloudflare/iOS and full asset licensing gates remain OPEN; no stable release.
+- Old server implementation retained in source for rollback but not registered or shipped in npm package.
+
 ## 0.2.1 — tunnel compatibility trial
 - Same-host capability-scoped assets reuse the managed engine cache, with opaque sandbox and a frame-initiated MessageChannel.
 - Explicit synthetic trial from Studio, no workspace data passed or saved, no new Cloudflare hostname or port.
