@@ -24,10 +24,11 @@ export function validXML(xml, Parser = globalThis.DOMParser) {
 }
 export function decodeEvent(event, source, origin) {
   if (!source || event.source !== source || event.origin !== origin ||
-    typeof event.data !== 'string' || event.data.length > MAX_XML * 6 + 65536) return null
+    typeof event.data !== 'string' || event.data.length > 16 * 1024 * 1024) return null
   try {
     const value = JSON.parse(event.data)
     if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+    if (value.event === 'export' && value.format === 'png' && typeof value.data === 'string' && value.data.length <= 12*1024*1024 && /^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/=]*$/.test(value.data)) return {event:'export',data:value.data}
     if (value.event === 'init' || value.event === 'load' || value.event === 'exit') return {event:value.event}
     if (['save','autosave'].includes(value.event) && isCandidateXML(value.xml)) return {event:value.event,xml:value.xml}
   } catch {}

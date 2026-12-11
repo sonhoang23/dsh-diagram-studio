@@ -1,4 +1,5 @@
 import React,{useMemo,useSyncExternalStore} from 'react'
+import {registerNativeDocument} from './native-document.jsx'
 import {Studio} from './studio.jsx'
 import {workspace} from './workspace.mjs'
 import {isDiagram} from '../core/workspace.mjs'
@@ -31,6 +32,7 @@ function registerSidebar(service){
   return()=>disposers.reverse().forEach(d=>d())
 }
 export function apply(ctx){
+  registerNativeDocument(ctx)
   ctx.effect(()=>{
     const seat=ctx.inject(['slots','sidebarRightTabs'],injected=>{
       const {slots,sidebarRightTabs:tabs}=injected
