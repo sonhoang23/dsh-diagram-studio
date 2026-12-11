@@ -7,3 +7,5 @@ Baseline 54b133844cd40b7a24ce466a0e7c7b9f05df3aa5. Prior CI and P02 CI 487479790
 - P04–P06: f8f6a9365756724111162cb7bdbb63a50c61e087, native preview/edit copy, PNG preview, Focus/Fit/preferences, templates, staged Mermaid/XML proposals; real protocol and device tests pending, partial translation, no agent registration (unverified API).
 - DS-701/702: v0.1.0 candidate, hardened export/prefs and conversion draft, expanded CI including mock Chromium smoke, Python compile, distribution and acceptance docs. New workflow not yet observed at this commit. No stable release, license choice or lockfile. See git log for checkpoint.
 Next: inspect CI; fix any failures; execute actual local editor + DSH/mobile/rollback gates on user's host, audit license and network. No confidential data until verified.
+
+CI 48748697221 on 9ef2fe4b8dc99178e5eafa365a16885d49bea028: 16/16 Node tests passed, build, Python compile and pack passed. Browser installation failed because ubuntu-latest resolved to unsupported Ubuntu 26.04 with Playwright 1.56.1; no browser test executed. Pin runner Ubuntu 24.04, rerun without suppressing failure. P04–P06 CI 48748429606 succeeded.
