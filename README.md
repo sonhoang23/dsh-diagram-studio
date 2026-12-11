@@ -1,45 +1,48 @@
 # DSH Diagram Studio
 
-Independent visual diagram integration for DeepSeek Harness. Standard .drawio XML is authoritative. Not affiliated with draw.io.
+**P02.4 frontend-only candidate · v0.4.0-beta.0 · not a stable release.** Independent visual diagram editor for DeepSeek Harness, backed by original draw.io source. The file format is standard `.drawio` (mxfile XML). Not affiliated with draw.io.
 
-**Experimental v0.2.1 source candidate.** Not a stable release. Original editor is provisioned on demand by the integrated Node manager; no upstream engine or assets redistributed. All modes use non-sensitive test data until runtime, licensing and network acceptance.
+## Installation
 
-## Quick start — automatic local engine
+Requirements: Node >=24.9; targeted DSH Web >=0.2.2-0 <0.3.0; [Better Sidebar](https://github.com/omdsh-dev/DSH-better-sidebar) optional for **workspace open/save**. No engine server, Python, standalone port, hostname, reverse proxy or new Cloudflare Tunnel setting.
 
-Requirements: Node >=24.9, DSH Web >=0.2.2-0 <0.3.0 (target inferred from sister plugins), optional Better Sidebar 0.32.1. No Python needed for the managed desktop workflow.
+```bash
+git clone https://github.com/sonhoang23/dsh-diagram-studio.git
+cd dsh-diagram-studio
+npm install
+npm run check
+npm run test:frontend # after installing Playwright Chromium
+dsh plugin --profile web add .
+dsh plugin --profile web install
+```
 
-    git clone https://github.com/sonhoang23/dsh-diagram-studio.git
-    cd dsh-diagram-studio
-    npm install
-    npm run check
-    dsh plugin --profile web add .
-    dsh plugin --profile web install
+Restart DSH Web and hard-refresh the browser. Open the native **Diagram Studio** tab or open a `.drawio` file with Better Sidebar; the editor is bundled in the regular DSH plugin client package and runs as a sandboxed iframe. Select **Open editor**, edit your diagram, then **Save**, **Save As**, or **Download**. The plugin needs no `/diagram-studio/tunnel` route, engine URL or additional Cloudflare configuration. Default new diagrams and native document previews without Better Sidebar can download independent copies, not silently write back. The current workspace writer relies on Better Sidebar's scoped adapter. The renderer includes a compact **Add box** convenience action; other shape/edit operations come from upstream. A truncated upstream integration bundle may omit some palettes/features; not a guaranteed full diagrams.net distribution.
 
-Restart DSH Web, hard refresh and open **Diagram Studio** from a local browser (localhost, 127.0.0.1 or [::1]). Select Automatic local engine (default). On first use read and accept upstream evaluation terms and authorize download; acknowledge experimental data restrictions and Start editor. The plugin downloads the pinned WAR, verifies SHA-256, stores it in the user cache and starts a separate loopback server with an OS-assigned port. Subsequent opens reuse the cache, and the server is disposed with the plugin. No manual terminal or fixed port. This workflow is a source candidate until real DSH acceptance.
+Build obtains exact pinned upstream draw.io `v32.8.3` integrated JS/CSS with cryptographic Git blob checks and generates an editor module during `npm run build`; **this upstream retrieval happens only at build time**. The built distribution includes the editor code and the upstream license. No runtime network download or fallback. To install fully offline, use an already built artifact after inspecting licensing and provenance; rebuilding from scratch needs build-time access to GitHub unless the SHA-verified upstream asset cache is present.
 
-For remote/mobile DSH, v0.2.1 offers **Test via existing DSH tunnel**, a synthetic-only trial with opaque sandbox, no extra Cloudflare hostname. It does not open or write real workspace files. Until compatibility/security and actual Cloudflare acceptance, use External engine / private LAN and the [explicit setup guide](docs/LOCAL_ENGINE.md). The Python helper remains optional for manual testing; standalone demo still defaults to external engine. Hosted online sample remains synthetic-only, with no automatic fallback.
+## Safety and workspace behavior
 
-## Workflows
+The editor runs inside an **opaque-origin** `srcDoc` iframe with `sandbox="allow-scripts allow-downloads"` and a deny-by-default CSP (no network connections, child frames, external images, objects or forms). A per-session nonce and exact iframe window/origin check establish a one-use MessageChannel. No workspace credentials or direct file-system API enter the editor. XML is validated and bounded, and writes run only through the existing Better Sidebar Workspace Adapter with a revision-guarded re-read. If another application changes the file, saving is refused; the draft remains downloadable. This is a candidate until real DSH host/browser sandbox verification.
 
-| Surface | Source candidate behavior |
-|---|---|
-| Native sidebar | Create diagram, import local file, templates, Mermaid/XML proposal, download XML, PNG, Fit, Focus |
-| Native Files | .drawio preview through local editor, read-only or explicit independent copy; no native writes |
-| Better Sidebar 0.32.1 | File viewer/action, workspace picker, scoped explicit Save, Save As creates new file |
-| Preferences | Language, theme and local endpoint restored; no diagram contents persisted in settings |
+### Supported integration
 
-Use editor Save for current XML. Save captured draft / Save As / Download XML use last autosave snapshot; ensure edits are committed in editor first. Save As never rebinds original. External edits cause a conflict, preserve draft and reopen manually. Exact Windows temp-file EPERM/EBUSY contention is retried with fresh baseline checks (100/250/500 ms); other errors never retry blindly. No automatic workspace writes. Engine menu handles native export features; PNG button previews a bounded PNG. SVG export via engine menu depends on runtime; no raw SVG inserted into DSH. Import Mermaid stages independent conversion, preserves original source in descriptor metadata when supported; review for loss. AI proposal accepts pasted XML only; no agent tool registration.
+| Surface | Behavior |
+| --- | --- |
+| Native Diagram Studio | New/imported `.drawio` draft, template, editor, download |
+| Native `.drawio` preview | Independent editable copy (never silently modifies original) |
+| Better Sidebar file viewer/action | Open original in workspace, explicit Save and Save As with scoped adapter |
+| Desktop and mobile | Responsive pane and Focus; Chromium desktop/narrow viewport smoke verified; physical devices pending |
 
-Desktop/mobile focus and partial Vietnamese shell are candidates; mobile requires a reachable engine. Loopback is not the PC's address; [explicit private LAN HTTPS setup](docs/LOCAL_ENGINE.md#mobile-on-a-private-lan-explicit-opt-in) is provided for testing. Do not expose the server publicly.
+## Verification
 
-## Development and checks
+```bash
+npm install
+npm run check
+npx playwright install chromium
+npm run test:frontend
+npm pack --dry-run
+```
 
-    npm run check
-    npx playwright install chromium
-    npm run test:browser
+The P02.4 GitHub Actions CI has passed 36/36 Node tests plus Chromium **real pinned upstream** editor boot, diagram edit/add box, changed XML download and blocked external network requests at 1280×800 and 390×844 viewports. Earlier mock browser tests also pass. **Not yet accepted:** real installed DSH/Cloudflare, iOS Safari/Android touch, actual Better Sidebar workspace save/reopen/stale revision recovery under host conditions, complete upstream asset/license audit, and plugin distribution limits. Do not use confidential files until those checks pass.
 
-Browser smoke uses a mocked editor on a separate loopback origin; not real draw.io or DSH. CI tests build and dry pack, not stable-release acceptance. Dependency lockfile remains pending.
-
-[Roadmap](docs/ROADMAP.md) · [Master plan](docs/MASTER_PLAN.md) · [Progress](docs/PROGRESS.md) · [Design contract](docs/DESIGN_CONTRACT.md) · [Upstream audit](docs/UPSTREAM.md) · [Local engine](docs/LOCAL_ENGINE.md) · [Acceptance](docs/ACCEPTANCE.md) · [Distribution](docs/DISTRIBUTION.md)
-
-No license to redistribute this candidate or upstream assets is implied by public repository visibility. Review project and upstream licensing before release.
+Legacy P02.1–P02.3 engine/tunnel files remain in repository history/source solely as a rollback candidate but **are not registered or packaged at runtime**. There is no route patch or automatic server fallback. See [Progress](docs/PROGRESS.md), [Roadmap](docs/ROADMAP.md), [Acceptance](docs/ACCEPTANCE.md), [Design contract](docs/DESIGN_CONTRACT.md), [Upstream](docs/UPSTREAM.md), [Distribution](docs/DISTRIBUTION.md), and [third-party license](THIRD_PARTY_LICENSES/drawio-APACHE-2.0.txt).
