@@ -54,3 +54,13 @@ Reason: user-host Cloudflare DSH route /diagram-studio/tunnel returns HTTP 405 w
 This is v0.4.0-beta.0 source, not a stable release. CI is evidence for an isolated browser test, not evidence for real DSH/Cloudflare/mobile production.
 
 Packaging cleanup: v0.4.0-beta.0 npm files exclude engine and scripts/local-engine.py, include THIRD_PARTY_LICENSES; source-only legacy remains for recovery. README/Changelog/Distribution/Acceptance updated. CI on final documentation/packaging commit must still be checked; this does not satisfy deployed host/iOS acceptance.
+
+## Session 006 — DS-501 mobile canvas/layout remediation (2026-12-11)
+
+User-host evidence: screenshot of DSH through Cloudflare on iOS Safari shows frontend editor loads, but diagram is tiny and left aligned, with an apparent narrow drawing area and excessive whitespace; toolbar wraps and consumes vertical space. This is a **visual observation**, not a DOM measurement. P02.4 Cloudflare client delivery is now user-observed working, but actual iOS touch/save/conflict and license gates remain open.
+
+- Commits a09502b, 0b55b47: request upstream editor reflow when iframe viewport changes, collapse supported fixed-width panels on narrow frames, and fit/center graph following mobile file load and explicit Fit.
+- Commit ee95309: constrain iframe to flex width and convert mobile host action bar into single-row horizontal scroller.
+- Commit f15755f: add source-level mobile behavior and sandbox regression assertions.
+- **Validation:** changes are committed; CI and visual acceptance must be verified separately. There is no claim that a physical Safari device was executed or the bug is definitively fixed in the deployed host.
+- **Next:** inspect Actions for latest HEAD, run real-upstream browser smoke in narrow Chromium/WebKit, then user host reload and screenshot comparison. Confirm drawing editing, touch gestures, workspace explicit Save/Save As, no unsolicited network, orientation changes and desktop regression. Keep P02.4 DS-248 and P05 live acceptance open until proven.
