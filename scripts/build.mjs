@@ -1,3 +1,4 @@
+await import('./vendor-frontend.mjs')
 import {build} from 'esbuild'
 import {mkdir} from 'node:fs/promises'
 await mkdir('lib',{recursive:true})
