@@ -123,7 +123,7 @@ export function FrontendStudio({ws=null,initialPath=null,initialXML=null,initial
   return <section data-theme={prefs.theme} className={'dds-shell'+(focus?' dds-focus':'')} aria-label="Diagram Studio">
     <style>{css}</style>
     <header className="dds-bar"><strong>Diagram Studio</strong>
-      {active?<><span className="dds-filename">{bound?.path?.split(/[\\/]/).pop()??active.name}{dirty?' *':''}</span>
+      {active?<><span className="dds-filename">{bound?.path?.replaceAll(String.fromCharCode(92),'/').split('/').pop()??active.name}{dirty?' *':''}</span>
         <button disabled={!ready||busy||active.readOnly} onClick={()=>send('snapshot','save')}>{tr('Save','Lưu')}</button>
         {ws&&<button disabled={!ready||busy||active.readOnly} onClick={()=>send('snapshot','copy')}>{tr('Save As','Lưu thành')}</button>}
         <button disabled={!ready} onClick={()=>send('snapshot','download')}>{tr('Download','Tải về')}</button>
