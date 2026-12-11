@@ -9,3 +9,5 @@ Baseline 54b133844cd40b7a24ce466a0e7c7b9f05df3aa5. Prior CI and P02 CI 487479790
 Next: inspect CI; fix any failures; execute actual local editor + DSH/mobile/rollback gates on user's host, audit license and network. No confidential data until verified.
 
 CI 48748697221 on 9ef2fe4b8dc99178e5eafa365a16885d49bea028: 16/16 Node tests passed, build, Python compile and pack passed. Browser installation failed because ubuntu-latest resolved to unsupported Ubuntu 26.04 with Playwright 1.56.1; no browser test executed. Pin runner Ubuntu 24.04, rerun without suppressing failure. P04–P06 CI 48748429606 succeeded.
+
+DS-302 follow-up: bounded Windows EPERM/EBUSY temp-file rename retries only for exact Better Sidebar fs-error signature; re-read baseline each time, refuse external changes and ambiguous failures. Three tests added; new CI pending. Actual Windows acceptance remains pending.

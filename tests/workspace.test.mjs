@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {BLANK} from '../src/core/protocol.mjs'
-import {filename,directChild,saveGuarded,createCopy,Conflict} from '../src/core/workspace.mjs'
+import {filename,directChild,saveGuarded,createCopy,Conflict,RenameContention} from '../src/core/workspace.mjs'
 const next=BLANK.replace('Page-1','Page-2')
 test('safe filenames and child scope',()=>{assert.equal(filename('test.drawio'),'test.drawio');for(const n of ['../x.drawio','x.svg','CON.drawio','a/b.drawio','.x.drawio','a:b.drawio'])assert.throws(()=>filename(n));assert.ok(directChild('C:\\work','a.drawio','C:\\work\\a.drawio'));assert.ok(!directChild('/work','a.drawio','/work/sub/a.drawio'))})
 test('exact revision and source checked before write',async()=>{let called=0;const base={content:BLANK,mtimeMs:1},access={read:async()=>base,write:async(xml,rev)=>{called++;assert.equal(rev,1);assert.equal(xml,next);return 2}};assert.deepEqual(await saveGuarded(access,base,next),{content:next,mtimeMs:2});assert.equal(called,1)})
@@ -9,3 +9,6 @@ test('stale or same-mtime external edit refuses write',async()=>{for(const curre
 test('missing revision and unchanged draft',async()=>{const base={content:BLANK,mtimeMs:1},access={read:async()=>base,write:async()=>assert.fail('write')};await assert.rejects(saveGuarded(access,{content:BLANK},next));assert.equal(await saveGuarded(access,base,BLANK),base)})
 test('exclusive create copy starts empty and preserves path',async()=>{const base={content:'',mtimeMs:1};const v=await createCopy(async(dir,name)=>({path:dir+'/'+name,access:{read:async()=>base,write:async()=>2}}),'/work','a.drawio',BLANK);assert.equal(v.path,'/work/a.drawio');assert.equal(v.base.content,BLANK)})
 test('unexpected create and nonempty baseline refuse write',async()=>{for(const [path,content] of [['/outside/a.drawio',''],['/work/a.drawio',BLANK]])await assert.rejects(createCopy(async()=>({path,access:{read:async()=>({content,mtimeMs:1}),write:async()=>assert.fail('write')}}),'/work','a.drawio',BLANK))})
+test('retry only explicit Windows rename contention and recheck baseline',async()=>{let writes=0,reads=0;const delays=[],base={content:BLANK,mtimeMs:1};const value=await saveGuarded({read:async()=>{reads++;return base},write:async()=>{if(++writes<3)throw new RenameContention('locked');return 2}},base,next,async ms=>delays.push(ms));assert.equal(value.mtimeMs,2);assert.equal(reads,3);assert.deepEqual(delays,[100,250])})
+test('contention followed by external change never overwrites',async()=>{let writes=0,reads=0;const base={content:BLANK,mtimeMs:1};await assert.rejects(saveGuarded({read:async()=>++reads===1?base:{content:next,mtimeMs:1},write:async()=>{writes++;throw new RenameContention('locked')}},base,next,async()=>{}),Conflict);assert.equal(writes,1)})
+test('ambiguous write errors never retry',async()=>{let writes=0;const base={content:BLANK,mtimeMs:1};await assert.rejects(saveGuarded({read:async()=>base,write:async()=>{writes++;throw Error('network timeout')}},base,next,async()=>assert.fail('retry')));assert.equal(writes,1)})

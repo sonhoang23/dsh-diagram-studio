@@ -1,8 +1,9 @@
 import {MAX_XML,isCandidateXML} from '../core/protocol.mjs'
-import {isDiagram,validRevision,directChild,filename,createCopy} from '../core/workspace.mjs'
-async function envelope(response){
+import {isDiagram,validRevision,directChild,filename,createCopy,RenameContention} from '../core/workspace.mjs'
+const renameError=/^cannot write "[^\r\n]+": (?:EPERM|EBUSY): [^\r\n]+, rename '[^\r\n]+\.dsh-sidebar-tmp-[0-9a-f-]{36}\.tmp' -> '[^\r\n]+'$/i
+async function envelope(response,write=false){
   const result=await response.json().catch(()=>null)
-  if(!response.ok||result?.ok!==true||result.value===undefined)throw Error(result?.error?.message||'HTTP '+response.status)
+  if(!response.ok||result?.ok!==true||result.value===undefined){const message=result?.error?.message;if(write&&response.status===400&&result?.ok===false&&result.error?.code==='fs-error'&&typeof message==='string'&&renameError.test(message))throw new RenameContention(message);throw Error(message||'HTTP '+response.status)}
   return result.value
 }
 export function workspace(service,scope){
@@ -21,7 +22,7 @@ export function workspace(service,scope){
       async write(xml,mtime){
         if(!isCandidateXML(xml)||!validRevision(mtime))throw Error('Invalid write payload.')
         const query=new URLSearchParams({...payload,expectedMtimeMs:String(mtime)})
-        const v=await envelope(await fetch(service.hostRouteUrl('sidebar/write?'+query),{method:'POST',headers:{'content-type':'text/plain; charset=utf-8'},body:xml}))
+        const v=await envelope(await fetch(service.hostRouteUrl('sidebar/write?'+query),{method:'POST',headers:{'content-type':'text/plain; charset=utf-8'},body:xml}),true)
         return v.mtimeMs
       }
     }

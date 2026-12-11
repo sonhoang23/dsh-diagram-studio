@@ -11,14 +11,21 @@ export function directChild(parent,name,path) {
   return normalize(path)===normalize(parent)+'/'+name
 }
 export class Conflict extends Error {}
-export async function saveGuarded(access,base,xml) {
+export class RenameContention extends Error {}
+const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+export async function saveGuarded(access,base,xml,wait=pause) {
   if(!validRevision(base?.mtimeMs)||!isCandidateXML(xml))throw Error('Missing revision or invalid diagram.')
-  const current=await access.read()
-  if(current.content!==base.content||current.mtimeMs!==base.mtimeMs)throw new Conflict('File changed on disk. Download your draft, then reopen the current file.')
-  if(xml===base.content)return base
-  const mtimeMs=await access.write(xml,base.mtimeMs)
-  if(!validRevision(mtimeMs))throw Error('Write status uncertain. Reopen and verify; do not retry blindly.')
-  return {content:xml,mtimeMs}
+  for(let attempt=0;attempt<4;attempt++){
+    const current=await access.read()
+    if(current.content!==base.content||current.mtimeMs!==base.mtimeMs)throw new Conflict('File changed on disk. Download your draft, then reopen the current file.')
+    if(xml===base.content)return base
+    try{
+      const mtimeMs=await access.write(xml,base.mtimeMs)
+      if(!validRevision(mtimeMs))throw Error('Write status uncertain. Reopen and verify; do not retry blindly.')
+      return {content:xml,mtimeMs}
+    }catch(error){if(!(error instanceof RenameContention)||attempt===3)throw error;await wait([100,250,500][attempt])}
+  }
+  throw Error('Write retry exhausted.')
 }
 export async function createCopy(create,dir,name,xml) {
   filename(name)
