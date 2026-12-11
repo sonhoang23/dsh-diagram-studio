@@ -18,3 +18,14 @@ test('frontend frame hard-blocks network, file-system and inherited origin privi
  assert.doesNotMatch(html,/allow-same-origin|allow-popups/)
  assert.throws(()=>frameHTML({script:'',css:'',origin:'https://dsh.example',nonce:'12345678-1234-1234-1234-123456789abc'}))
 })
+
+test('mobile frontend reflows the upstream graph without changing iframe privilege boundaries',()=>{
+ const html=frameHTML({script:'window.foo=1',css:'body{}',origin:'https://dsh.example',nonce:'12345678-1234-1234-1234-123456789abc'})
+ assert.match(html,/window\.addEventListener\('resize'/)
+ assert.match(html,/window\.innerWidth<700/)
+ assert.match(html,/graph\.fit\(\)/)
+ assert.match(html,/graph\.center/)
+ assert.match(html,/ui\.sidebar\.hide\(\)/)
+ assert.match(html,/sandbox|connect-src 'none'/)
+ assert.doesNotMatch(html,/allow-same-origin|allow-popups/)
+})
