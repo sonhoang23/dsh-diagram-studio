@@ -47,7 +47,7 @@ port.onmessage=function(ev){
     if(m.action==='load'){
       if(typeof m.xml!=='string'||m.xml.length>2097152)throw Error('Invalid editor load')
       readOnly=!!m.readOnly; baseline=m.xml;
-      ui.setFileData(m.xml);last=m.xml;\n      requestAnimationFrame(()=>{reflow(); if(window.innerWidth<700){\n        // Mobile: upstream side panels use fixed desktop widths and steal\n        // most of the editable viewport; collapse only when supported.\n        if(ui.format?.isVisible?.())ui.format.setVisible(false);\n        if(ui.sidebar?.hide)ui.sidebar.hide();\n        reflow();\n      }});
+      ui.setFileData(m.xml);last=m.xml;\n      requestAnimationFrame(()=>{\n        if(window.innerWidth<700){\n          // Desktop-sized sidebars can consume almost all of a narrow iframe.\n          if(ui.format?.isVisible?.())ui.format.setVisible(false);\n          if(typeof ui.sidebar?.hide==='function')ui.sidebar.hide();\n        }\n        reflow();\n        if(window.innerWidth<700){\n          const graph=ui.editor.graph;\n          if(typeof graph.fit==='function')graph.fit();\n          if(typeof graph.center==='function')graph.center();\n        }\n      });
       if(readOnly)ui.editor.graph.setEnabled(false);
       tell('load')
     }else if(m.action==='insert'){
@@ -60,7 +60,7 @@ port.onmessage=function(ev){
     }else if(m.action==='snapshot'){
       tell(m.intent==='save'?'save':'snapshot',{xml:ui.getFileData(true),intent:m.intent||''})
     }else if(m.action==='fit'){
-      reflow();ui.editor.graph.fit()
+      reflow();ui.editor.graph.fit();if(typeof ui.editor.graph.center==='function')ui.editor.graph.center()
     }
   }catch(e){fail(e)}
 };
