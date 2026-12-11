@@ -70,7 +70,7 @@ window.parent.postMessage({kind:${JSON.stringify(FRAME_KIND)},nonce:token},targe
   const csp="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' data:; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; frame-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none';"
   return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
     '<meta http-equiv="Content-Security-Policy" content="'+csp+'">'+
-    '<style>html,body{width:100%;height:100%;margin:0;overflow:hidden}body{background:#fff}'+\n    '.geDiagramContainer{max-width:none!important}</style><style>'+
+    '<style>html,body{width:100%;height:100%;margin:0;overflow:hidden}body{background:#fff}.geDiagramContainer{max-width:none!important}</style><style>'+
     escapeStyle(css)+'</style></head><body class="geEditor"><script>'+
     escapeScript(bootstrap)+'</script><script>'+escapeScript(script)+
     '</script></body></html>'
