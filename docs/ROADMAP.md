@@ -6,6 +6,7 @@
 | P01 | DS-101 shell/bridge; DS-102 native registration; DS-103 tests/build | DS-001; DS-002 runtime gate | clean install and real DSH native tab |
 | P02 | DS-201 pin/verify engine; DS-202 isolated serving; DS-203 offline tests | P01, license gate | no unapproved network, reproducible engine |
 | P02.1 | DS-211 managed download/cache; DS-212 lifecycle and authenticated route; DS-213 integrated UI and tests | P02, host route contract | first-use consent, no Python, automatic port and teardown |
+| P02.2 | DS-221 same-origin static route and opaque sandbox; DS-222 channel bridge and synthetic UI; DS-223 real editor/security and Cloudflare/mobile acceptance | P02.1 | no additional hostname, no same-origin iframe privilege, live host gate |
 | P03 | DS-301 file adapter; DS-302 revision-safe save; DS-303 picker/create/Save As | P02, exact host contract | real workspace round trip and conflict tests |
 | P04 | DS-401 native preview; DS-402 file actions/export | P03 | portable XML, safe previews |
 | P05 | DS-501 canvas-first mobile/fullscreen; DS-502 language/theme/preferences | P01–04 | real desktop/mobile acceptance |

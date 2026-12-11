@@ -9,3 +9,5 @@
 - Use independent branding; audit upstream and every distribution artifact. Mock tests do not prove actual editor or host behavior.
 
 - P02.1 managed desktop engine: pinned fixed upstream source and explicit first-use terms, bounded safe extraction into user cache, OS-assigned loopback port, distinct host from DSH, exact parent CSP, authenticated local control route only, no automatic fallback. Dispose server and pending downloads on host plugin teardown. Keep external LAN opt-in.
+
+- P02.2 trial: only synthetic diagrams. Same-host authenticated control, capability-scoped static pinned assets (not an open proxy), no arbitrary URLs/files, CSP sandbox on responses and iframe without allow-same-origin, path-scoped CSP, opaque origin and exact frame source. Frame initiates MessageChannel to exact parent origin; no wildcard target from plugin. Do not transfer workspace XML or enable writes in this trial. Need real browser security/compatibility and Cloudflare/DSH acceptance before promoting. Remote installation starts asynchronously to avoid edge request timeout; status polling, no background promise to user.

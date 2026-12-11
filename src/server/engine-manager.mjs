@@ -16,19 +16,25 @@ export function localParent(origin){
 export class EngineManager {
   constructor(manifest,{cache=join(homedir(),'.dsh','diagram-studio','engine'),download}={}){
     if(!/^\d+\.\d+\.\d+$/.test(manifest.version)||!/^[a-f0-9]{64}$/.test(manifest.sha256))throw Error('Invalid engine manifest.')
-    this.manifest=manifest;this.cache=cache;this.root=join(cache,manifest.version);this.download=download;this.abort=new AbortController();this.server=null;this.origin=null;this.parent=null;this.pending=null;this.disposed=false
+    this.manifest=manifest;this.cache=cache;this.root=join(cache,manifest.version);this.download=download;this.abort=new AbortController();this.server=null;this.origin=null;this.parent=null;this.pending=null;this.installPending=null;this.disposed=false
   }
-  async status(){return {version:this.manifest.version,installed:await installed(this.root,this.manifest),running:!!this.server?.listening,installing:!!this.pending}}
+  async status(){return {version:this.manifest.version,installed:await installed(this.root,this.manifest),running:!!this.server?.listening,installing:!!this.installPending||!!this.pending}}
+  async ensureInstalled(accept=false){
+    if(this.disposed)throw Error('Engine manager disposed.')
+    if(await installed(this.root,this.manifest))return this.root
+    if(this.installPending)return this.installPending
+    if(!accept)throw Error('Engine not installed. Accept upstream evaluation terms first.')
+    const task=provision(this.cache,this.manifest,AbortSignal.any([this.abort.signal,AbortSignal.timeout(180000)]),this.download)
+    this.installPending=task
+    try{return await task}finally{if(this.installPending===task)this.installPending=null}
+  }
   async prepare(parentOrigin,accept=false){
     const parent=localParent(parentOrigin)
     if(this.disposed)throw Error('Engine manager disposed.')
     if(this.pending){await this.pending;return this.prepare(parentOrigin,accept)}
     if(this.server?.listening){if(this.parent!==parentOrigin)throw Error('Engine bound to another local DSH origin. Restart DSH or use external mode.');return {url:this.origin+'/',version:this.manifest.version}}
     const task=(async()=>{
-      if(!await installed(this.root,this.manifest)){
-        if(!accept)throw Error('Engine not installed. Accept upstream evaluation terms first.')
-        await provision(this.cache,this.manifest,AbortSignal.any([this.abort.signal,AbortSignal.timeout(180000)]),this.download)
-      }
+      await this.ensureInstalled(accept)
       this.abort.signal.throwIfAborted()
       return this.serve(parent)
     })()
