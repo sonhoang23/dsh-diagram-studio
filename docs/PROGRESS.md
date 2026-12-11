@@ -47,8 +47,10 @@ Reason: user-host Cloudflare DSH route /diagram-studio/tunnel returns HTTP 405 w
 - DS-242: Opaque sandbox iframe and CSP no-egress, exact parent target origin and source/origin/nonce-gated MessageChannel. Added unit tests; frame has no filesystem/API privileges.
 - DS-243/244: New minimal frontend shell mounted in native sidebar, native document preview and optional Better Sidebar workspace file viewer/action. Existing revision-guarded Workspace Adapter remains. Removed all engine/tunnel route registrations from the plugin server entrypoint; legacy sources retained only for rollback.
 - DS-245: Actual pinned upstream boot and native Save/download success verified in GitHub Actions CI run 48775910842, Chromium 1280x800 and 390x844; no external requests observed, sandbox attr checked. npm pack dry run 7.3 MB compressed / 22.7 MB unpacked, 36 unit tests passed. No real DSH host exercised. This run predates added Add box edit/save assertion.
-- DS-246: Add box uses the upstream mxGraph graph model; new browser test compares before/after saved XML. Pending CI at documentation checkpoint.
+- DS-246: Add box uses the upstream mxGraph graph model; new browser test compares before/after saved XML. CI 48776153338 completed successfully: the pinned real upstream editor booted and Add box changed downloaded XML at desktop and 390px mobile viewport.
 - DS-247: Pinned upstream Apache-2.0 LICENSE copied into repository; bundle distribution and icon/stencil/template conditions still need final release audit.
 - DS-248: **OPEN**: actual DSH installation and client module delivery through Cloudflare, iOS Safari and Android touch, real scoped workspace save/reopen/conflict, licensing of all included assets, CSP compatibility and rollback. Do not mark released or delete historical implementation until these gates pass.
 
 This is v0.4.0-beta.0 source, not a stable release. CI is evidence for an isolated browser test, not evidence for real DSH/Cloudflare/mobile production.
+
+Packaging cleanup: v0.4.0-beta.0 npm files exclude engine and scripts/local-engine.py, include THIRD_PARTY_LICENSES; source-only legacy remains for recovery. README/Changelog/Distribution/Acceptance updated. CI on final documentation/packaging commit must still be checked; this does not satisfy deployed host/iOS acceptance.
