@@ -32,3 +32,7 @@ Use https://192.168.1.10:8443/ in Studio on the phone. Only allow authorized LAN
 ## Separate synthetic real-engine check
 
 After provisioning and starting the engine, build the demo, install Playwright Chromium and run `node scripts/real-engine-smoke.mjs`. This uses a synthetic template, real isolated engine init/load, captured XML download and real PNG export. Browser routes abort external origins, diagnostics are recorded. The separate GitHub evaluation workflow downloads the public upstream evaluation WAR only in an ephemeral runner; only synthetic screenshots and diagnostic messages are retained, no upstream assets uploaded. This is not a real DSH test, legal approval, or proof of OS-level offline isolation.
+
+## P02.2 existing-tunnel compatibility trial
+
+In Diagram Studio select **Test via existing DSH tunnel**. This is independent from the file currently open; only a fixed synthetic workflow is sent. Accept evaluation terms if the cache is empty and the trial acknowledgement, then Start tunnel trial. It serves the pinned engine cache via DSH's authenticated control route and expiring capability-scoped static asset path; no additional host, port, Python or engine URL. The frame has opaque origin and no allow-same-origin. Workspace writes and imports are intentionally disabled for this trial. Root-host HTTPS (or local HTTP) only. Cloudflare Access may still block sandbox subresources or alter CSP; verify real browser, no changes to Cloudflare access policies or wildcard CORS. A timeout is a compatibility failure, not a reason to weaken isolation.
