@@ -50,6 +50,13 @@ port.onmessage=function(ev){
       ui.setFileData(m.xml);last=m.xml;
       if(readOnly)ui.editor.graph.setEnabled(false);
       tell('load')
+    }else if(m.action==='insert'){
+      if(readOnly)throw Error('Read-only diagram')
+      const graph=ui.editor.graph,model=graph.getModel();
+      model.beginUpdate()
+      try{graph.insertVertex(graph.getDefaultParent(),null,'Box',80,80,140,70,'rounded=1;whiteSpace=wrap;html=1;')}
+      finally{model.endUpdate()}
+      tell('inserted')
     }else if(m.action==='snapshot'){
       tell(m.intent==='save'?'save':'snapshot',{xml:ui.getFileData(true),intent:m.intent||''})
     }else if(m.action==='fit'){
