@@ -14,7 +14,7 @@ test('frontend frame hard-blocks network, file-system and inherited origin privi
  const html=frameHTML({script:'window.foo=1',css:'body{}',origin:'https://dsh.example',nonce:'12345678-1234-1234-1234-123456789abc'})
  assert.match(html,/connect-src 'none'/)
  assert.match(html,/frame-src 'none'/)
- assert.match(html,/targetOrigin="https:\\/\\/dsh.example"/)
+ assert.match(html,/targetOrigin="https:\/\/dsh.example"/)
  assert.doesNotMatch(html,/allow-same-origin|allow-popups/)
  assert.throws(()=>frameHTML({script:'',css:'',origin:'https://dsh.example',nonce:'12345678-1234-1234-1234-123456789abc'}))
 })
