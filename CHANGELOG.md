@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1 — tunnel compatibility trial
+- Same-host capability-scoped assets reuse the managed engine cache, with opaque sandbox and a frame-initiated MessageChannel.
+- Explicit synthetic trial from Studio, no workspace data passed or saved, no new Cloudflare hostname or port.
+- Real tunnel and mobile acceptance pending.
+
 ## 0.2.0 — experimental source candidate
 - Integrated Node engine manager: explicit first-use consent, pinned cache, dynamic loopback port and DSH lifecycle disposal.
 - Managed desktop mode default; external local/LAN remains available. No Python required for managed mode.

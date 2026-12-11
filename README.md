@@ -2,7 +2,7 @@
 
 Independent visual diagram integration for DeepSeek Harness. Standard .drawio XML is authoritative. Not affiliated with draw.io.
 
-**Experimental v0.2.0 source candidate.** Not a stable release. Original editor is provisioned on demand by the integrated Node manager; no upstream engine or assets redistributed. All modes use non-sensitive test data until runtime, licensing and network acceptance.
+**Experimental v0.2.1 source candidate.** Not a stable release. Original editor is provisioned on demand by the integrated Node manager; no upstream engine or assets redistributed. All modes use non-sensitive test data until runtime, licensing and network acceptance.
 
 ## Quick start — automatic local engine
 
@@ -17,7 +17,7 @@ Requirements: Node >=24.9, DSH Web >=0.2.2-0 <0.3.0 (target inferred from sister
 
 Restart DSH Web, hard refresh and open **Diagram Studio** from a local browser (localhost, 127.0.0.1 or [::1]). Select Automatic local engine (default). On first use read and accept upstream evaluation terms and authorize download; acknowledge experimental data restrictions and Start editor. The plugin downloads the pinned WAR, verifies SHA-256, stores it in the user cache and starts a separate loopback server with an OS-assigned port. Subsequent opens reuse the cache, and the server is disposed with the plugin. No manual terminal or fixed port. This workflow is a source candidate until real DSH acceptance.
 
-For remote/mobile DSH, use External engine / private LAN and the [explicit setup guide](docs/LOCAL_ENGINE.md). The Python helper remains optional for manual testing; standalone demo still defaults to external engine. Hosted online sample remains synthetic-only, with no automatic fallback.
+For remote/mobile DSH, v0.2.1 offers **Test via existing DSH tunnel**, a synthetic-only trial with opaque sandbox, no extra Cloudflare hostname. It does not open or write real workspace files. Until compatibility/security and actual Cloudflare acceptance, use External engine / private LAN and the [explicit setup guide](docs/LOCAL_ENGINE.md). The Python helper remains optional for manual testing; standalone demo still defaults to external engine. Hosted online sample remains synthetic-only, with no automatic fallback.
 
 ## Workflows
 
